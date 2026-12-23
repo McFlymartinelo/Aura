@@ -54,7 +54,8 @@ const TEXT_EXTENSIONS = new Set([
   ".yml",
 ])
 const MAX_FILE_BYTES = 512 * 1024
-const TEST_FILE = /(?:^|[\\/])(?:test|tests|__tests__)[\\/]|\.(?:test|spec)\.[cm]?[jt]sx?$/i
+const TEST_DIR = /(?:^|[\\/])(?:test|tests|__tests__)[\\/]/i
+const TEST_NAME = /\.(?:test|spec)\.[cm]?[jt]sx?$/i
 
 const args = new Set(process.argv.slice(2))
 const STRICT = args.has("--strict")
@@ -64,6 +65,10 @@ const findings = []
 
 function report(level, file, line, rule, message) {
   findings.push({ level, file, line, rule, message })
+}
+
+function isTestFile(file) {
+  return TEST_DIR.test(file) || TEST_NAME.test(file)
 }
 
 function isIgnoredFile(file) {
@@ -216,7 +221,7 @@ for (const file of files) {
     for (const rule of SECRET_RULES) {
       const match = line.match(rule.re)
       if (!match) continue
-      if (rule.rule === "generic-secret" && (TEST_FILE.test(file) || looksLikePlaceholder(match[1]))) {
+      if (rule.rule === "generic-secret" && (isTestFile(file) || looksLikePlaceholder(match[1]))) {
         continue
       }
       report(rule.level, file, index + 1, rule.rule, rule.message)

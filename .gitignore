@@ -1,9 +1,37 @@
 # Dépendances (le kit n'en a aucune, mais garde-fou)
 node_modules/
 
+# Secrets et environnements — ne jamais commiter, même vide.
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+secrets/
+.secrets/
+credentials/
+
+# Données locales (SQLite, exports, sauvegardes)
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+data/
+.aura-data/
+
 # Logs
 *.log
 npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # OS / éditeurs
 .DS_Store
@@ -14,4 +42,8 @@ Thumbs.db
 # Sorties éventuelles
 dist/
 dev-dist/
+coverage/
+.vercel/
+.netlify/
+.output/
 *.local

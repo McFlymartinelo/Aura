@@ -7,9 +7,10 @@ import { AuthError } from "./errors.mjs"
  * serverless, chaque instance a son propre compteur — pour un déploiement
  * multi-instance, fournir un limiteur partagé (Redis) est nécessaire.
  */
-export function createRateLimiter({ windowMs, max } = {}) {
+export function createRateLimiter({ windowMs, max, maxKeys = 10_000 } = {}) {
   const hits = new Map()
   let lastSweep = Date.now()
+  const keyLimit = Math.max(100, Number(maxKeys) || 10_000)
 
   function sweep(now) {
     if (now - lastSweep < windowMs) return
@@ -25,7 +26,17 @@ export function createRateLimiter({ windowMs, max } = {}) {
     const now = Date.now()
     sweep(now)
 
-    const recent = (hits.get(key) ?? []).filter((time) => now - time < windowMs)
+    // Borne mémoire : un attaquant qui change d'IP à chaque requête ne doit pas
+    // faire grossir la Map indéfiniment. On évince l'entrée la plus ancienne.
+    const safeKey = String(key).slice(0, 200)
+    if (!hits.has(safeKey) && hits.size >= keyLimit) {
+      const oldest = hits.keys().next().value
+      if (oldest !== undefined) hits.delete(oldest)
+    }
+
+    const recent = (hits.get(safeKey) ?? []).filter(
+      (time) => now - time < windowMs,
+    )
     if (recent.length >= max) {
       const retryAfter = Math.max(
         1,
@@ -39,7 +50,7 @@ export function createRateLimiter({ windowMs, max } = {}) {
     }
 
     recent.push(now)
-    hits.set(key, recent)
+    hits.set(safeKey, recent)
   }
 
   function reset() {

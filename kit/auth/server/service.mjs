@@ -17,6 +17,33 @@ import {
 
 const OTP_PURPOSES = new Set(["register", "login", "reset"])
 
+/**
+ * Champs réservés au serveur. On les refuse explicitement plutôt que de
+ * compter sur le fait que chaque service les ignore (mass assignment).
+ */
+const PRIVILEGED_FIELDS = new Set([
+  "isAdmin",
+  "is_admin",
+  "role",
+  "roles",
+  "admin",
+  "tokenVersion",
+  "token_version",
+  "emailVerified",
+  "email_verified",
+])
+
+function assertNoPrivilegedFields(input) {
+  if (!input || typeof input !== "object") return
+  for (const field of PRIVILEGED_FIELDS) {
+    if (Object.hasOwn(input, field)) {
+      throw new AuthError(400, "Champ non autorisé", {
+        code: "forbidden_field",
+      })
+    }
+  }
+}
+
 function nowIso() {
   return new Date().toISOString()
 }
@@ -60,10 +87,27 @@ export function createAuthService(options = {}) {
     windowMs: config.rateLimitWindowMs,
     max: config.rateLimitOtpMax,
   })
+  const onSecurityEvent =
+    typeof options.onSecurityEvent === "function" ? options.onSecurityEvent : null
+
+  function securityEvent(type, data = {}) {
+    if (!onSecurityEvent) return
+    try {
+      onSecurityEvent({ type, at: nowIso(), ...data })
+    } catch (error) {
+      // Un hook de journalisation ne doit jamais casser une requête d'auth.
+      console.error("[aura-auth] onSecurityEvent :", error?.message ?? error)
+    }
+  }
 
   function limit(ip, kind = "auth") {
-    if (kind === "otp") otpLimiter.check(ip ?? "unknown")
-    else authLimiter.check(ip ?? "unknown")
+    try {
+      if (kind === "otp") otpLimiter.check(ip ?? "unknown")
+      else authLimiter.check(ip ?? "unknown")
+    } catch (error) {
+      securityEvent("rate_limited", { ip: ip ?? null, kind })
+      throw error
+    }
   }
 
   async function findById(id) {
@@ -159,8 +203,9 @@ export function createAuthService(options = {}) {
     return payload
   }
 
-  function assertOtp(result) {
+  function assertOtp(result, context = {}) {
     if (!result.ok) {
+      securityEvent("otp_failed", { ...context, reason: result.code })
       throw new AuthError(400, result.error, { code: result.code })
     }
   }
@@ -178,6 +223,7 @@ export function createAuthService(options = {}) {
 
   async function register(input = {}) {
     limit(input.ip)
+    assertNoPrivilegedFields(input)
 
     if (config.registrationCode) {
       const provided = Buffer.from(String(input.code ?? ""))
@@ -297,6 +343,12 @@ export function createAuthService(options = {}) {
     const row = await findById(result.lastInsertRowid)
     if (!row) throw new AuthError(500, "Compte créé mais introuvable")
 
+    securityEvent("register", {
+      userId: Number(row.id),
+      email: maskEmail(row.email),
+      ip: input.ip ?? null,
+    })
+
     if (verified || !config.requireEmailVerification) {
       return issueSession(row, 201)
     }
@@ -311,15 +363,34 @@ export function createAuthService(options = {}) {
 
   async function login(input = {}) {
     limit(input.ip)
+    assertNoPrivilegedFields(input)
 
     const identifier = String(
       input.identifier ?? input.email ?? input.username ?? "",
     )
       .trim()
       .toLowerCase()
+      .slice(0, 254)
     const password = typeof input.password === "string" ? input.password : ""
 
     if (!identifier || !password) {
+      securityEvent("login_failed", {
+        identifier: maskEmail(identifier),
+        reason: "missing_credentials",
+        ip: input.ip ?? null,
+      })
+      throw new AuthError(401, "Identifiants incorrects", {
+        code: "invalid_credentials",
+      })
+    }
+
+    if (password.length > config.maxPasswordLength) {
+      // Évite de lancer scrypt sur une chaîne démesurée (DoS CPU).
+      securityEvent("login_failed", {
+        identifier: maskEmail(identifier),
+        reason: "password_too_long",
+        ip: input.ip ?? null,
+      })
       throw new AuthError(401, "Identifiants incorrects", {
         code: "invalid_credentials",
       })
@@ -337,15 +408,28 @@ export function createAuthService(options = {}) {
     )
 
     if (!row || !passwordOk) {
+      securityEvent("login_failed", {
+        identifier: maskEmail(identifier),
+        reason: "invalid_credentials",
+        ip: input.ip ?? null,
+      })
       throw new AuthError(401, "Identifiants incorrects", {
         code: "invalid_credentials",
       })
     }
 
     if (config.requireOtpOnLogin || !row.email_verified) {
+      securityEvent("login_otp", {
+        userId: Number(row.id),
+        ip: input.ip ?? null,
+      })
       return startOtp(row, "login")
     }
 
+    securityEvent("login_success", {
+      userId: Number(row.id),
+      ip: input.ip ?? null,
+    })
     return issueSession(row)
   }
 
@@ -424,7 +508,11 @@ export function createAuthService(options = {}) {
         purpose,
         code,
       })
-      assertOtp(result)
+      assertOtp(result, {
+        email: maskEmail(email),
+        purpose,
+        ip: input.ip ?? null,
+      })
 
       if (!row) {
         const emailToken = signJwt(
@@ -465,7 +553,11 @@ export function createAuthService(options = {}) {
       purpose: payload.otpPurpose,
       code,
     })
-    assertOtp(result)
+    assertOtp(result, {
+      userId: Number(row.id),
+      purpose: payload.otpPurpose,
+      ip: input.ip ?? null,
+    })
 
     await markVerified(row.id)
     const fresh = await findById(row.id)
@@ -584,7 +676,11 @@ export function createAuthService(options = {}) {
       purpose: "reset",
       code,
     })
-    assertOtp(result)
+    assertOtp(result, {
+      email: maskEmail(email),
+      purpose: "reset",
+      ip: input.ip ?? null,
+    })
 
     const passwordHash = await hashPassword(input.password)
     await db.run(
@@ -594,6 +690,11 @@ export function createAuthService(options = {}) {
        WHERE id = ?`,
       [passwordHash, nowIso(), row.id],
     )
+
+    securityEvent("password_reset", {
+      userId: Number(row.id),
+      ip: input.ip ?? null,
+    })
 
     return { status: 200, body: { ok: true } }
   }
@@ -633,6 +734,10 @@ export function createAuthService(options = {}) {
 
     const fresh = await findById(row.id)
     const session = issueSession(fresh)
+    securityEvent("password_changed", {
+      userId: Number(row.id),
+      ip: input.ip ?? null,
+    })
     return {
       ...session,
       body: { ok: true, user: session.body.user },
@@ -683,9 +788,24 @@ export function createAuthService(options = {}) {
     return { status: 200, body: { user } }
   }
 
+  /**
+   * Garde admin à utiliser sur chaque route /admin. Le rôle vient de la base,
+   * jamais du client ; l'absence de rôle renvoie 403 et non 404 pour ne pas
+   * masquer l'existence de la route si l'app préfère ce comportement.
+   */
+  async function requireAdmin(input = {}) {
+    const user = await requireSession(input)
+    if (!user.isAdmin) {
+      securityEvent("admin_forbidden", { userId: user.id })
+      throw new AuthError(403, "Accès refusé", { code: "forbidden" })
+    }
+    return user
+  }
+
   async function updateProfile(input = {}) {
     const user = await requireSession({ token: input.token })
     const patch = input.patch ?? {}
+    assertNoPrivilegedFields(patch)
 
     const updates = []
     const params = []
@@ -734,10 +854,10 @@ export function createAuthService(options = {}) {
     updates.push("updated_at = ?")
     params.push(nowIso(), user.id)
 
-    await db.run(
-      `UPDATE aura_users SET ${updates.join(", ")} WHERE id = ?`,
-      params,
-    )
+    // Les colonnes de `updates` sont des constantes du code, jamais une entrée
+    // utilisateur : seules les valeurs passent par des paramètres liés.
+    const updateSql = `UPDATE aura_users SET ${updates.join(", ")} WHERE id = ?` // security-ok
+    await db.run(updateSql, params)
 
     const row = await findById(user.id)
     return { status: 200, body: { user: publicUser(row) } }
@@ -759,6 +879,7 @@ export function createAuthService(options = {}) {
     resetPassword,
     changePassword,
     requireSession,
+    requireAdmin,
     me,
     updateProfile,
   }

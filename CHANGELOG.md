@@ -1,5 +1,28 @@
 # Journal
 
+## 0.5.0 — 2026-12-04
+
+- **Sécurité** : nouvelle check-list `SECURITY.md` (14 attaques), règles
+  `AGENTS.md` (prompt injection incluse) et prompts prêts à l'emploi dans
+  `prompts/` (audit, hardening, revue avant prod).
+- **Dépôt** : `.gitignore` durci (`.env*`, clés, certificats, SQLite, données),
+  `.env.example`, scan `scripts/security-check.mjs`, hook de pré-commit,
+  workflows GitHub `security` et `codeql`, Dependabot, template de PR.
+- **Auth** : secret faible refusé en production, champ privilégié refusé
+  (`isAdmin`, `role`, `tokenVersion`…), garde `requireAdmin` fournie, pseudo au
+  charset strict `[a-z0-9._-]`, mot de passe de login borné, corps JSON limité
+  côté Web, cookie `__Host-` automatique en HTTPS, `Priority=High`, journal
+  `onSecurityEvent`, mémoire du rate limiter bornée, schéma SQL avec `CHECK`,
+  SQLite en `trusted_schema=OFF` et fichier `0600`.
+- **Notify** : endpoints push limités aux hôtes connus (anti-SSRF), HTTPS
+  obligatoire, propriétaire d'un endpoint non écrasable, URL de notification
+  sans `javascript:`, service worker limité à l'origine de l'app.
+- **CLI** : noms d'app / accent / composant validés, couleur `#RRGGBB`,
+  remplacement de template sans motifs `$&` / `$1`.
+- **Tests** : `npm test`, `test:express`, `test:security` ; tests de
+  non-régression sur secrets, mass assignment, XSS pseudo, taille de corps,
+  SSRF push et URL de notification.
+
 ## 0.4.0 — 2026-11-13
 
 - **Push iOS fiabilisé** : diagnostic `PushReason` (`ok`, `ios-install`,

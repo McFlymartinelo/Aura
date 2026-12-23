@@ -28,9 +28,44 @@ const DEFAULTS = Object.freeze({
   rateLimitMax: 20,
   rateLimitOtpMax: 8,
   registrationCode: null,
+  cookieHostPrefix: true,
 })
 
 const MIN_SECRET_LENGTH = 32
+const MAX_PASSWORD_LENGTH = 512
+const WEAK_SECRET_WORDS = [
+  "changeme",
+  "change-me",
+  "change_me",
+  "secret",
+  "password",
+  "motdepasse",
+  "example",
+  "placeholder",
+  "default",
+  "aura-secret",
+  "aura_secret",
+  "dev-secret",
+  "test-secret",
+  "insecure",
+  "letmein",
+]
+
+function looksWeakSecret(secret) {
+  const lower = secret.toLowerCase()
+  if (WEAK_SECRET_WORDS.some((word) => lower.includes(word))) return true
+  if (new Set(secret).size < 10) return true
+  // Un secret aléatoire base64url a une entropie proche de 6 bits/caractère.
+  // On refuse les chaînes manifestement trop pauvres (ex. "aaaaaaaa…").
+  const counts = new Map()
+  for (const char of secret) counts.set(char, (counts.get(char) ?? 0) + 1)
+  let entropy = 0
+  for (const count of counts.values()) {
+    const probability = count / secret.length
+    entropy -= probability * Math.log2(probability)
+  }
+  return entropy < 3.2
+}
 
 function env(name) {
   return typeof process !== "undefined" ? process.env?.[name] : undefined
@@ -59,6 +94,12 @@ export function resolveConfig(input = {}) {
     throw new Error(
       "Aura Auth : AUTH_SECRET manquant ou trop court (32 caractères minimum). " +
         "Génère-le avec : node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\"",
+    )
+  }
+  if (isProduction && looksWeakSecret(secret)) {
+    throw new Error(
+      "Aura Auth : AUTH_SECRET semble faible (mot de passe courant ou entropie insuffisante). " +
+        "Génère un secret aléatoire : node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\"",
     )
   }
 
@@ -99,15 +140,18 @@ export function resolveConfig(input = {}) {
       DEFAULTS.minPasswordLength,
       { min: 6 },
     ),
-    maxPasswordLength: number(
-      input.maxPasswordLength,
-      DEFAULTS.maxPasswordLength,
-      { min: 32 },
+    maxPasswordLength: Math.min(
+      number(input.maxPasswordLength, DEFAULTS.maxPasswordLength, { min: 32 }),
+      MAX_PASSWORD_LENGTH,
     ),
     cookieName: String(input.cookieName ?? DEFAULTS.cookieName),
     cookiePath: String(input.cookiePath ?? DEFAULTS.cookiePath),
     cookieDomain: input.cookieDomain,
     cookieSameSite: input.cookieSameSite ?? DEFAULTS.cookieSameSite,
+    cookieHostPrefix: boolean(
+      input.cookieHostPrefix,
+      DEFAULTS.cookieHostPrefix,
+    ),
     secureCookies: boolean(
       input.secureCookies ?? env("AUTH_SECURE_COOKIES"),
       isProduction,
@@ -143,6 +187,40 @@ export function resolveConfig(input = {}) {
     throw new Error(
       "Aura Auth : SameSite=None exige secureCookies (HTTPS) pour être accepté par les navigateurs.",
     )
+  }
+  if (config.minPasswordLength > config.maxPasswordLength) {
+    throw new Error(
+      "Aura Auth : minPasswordLength ne peut pas dépasser maxPasswordLength.",
+    )
+  }
+  if (!/^[A-Za-z0-9!#$%&'*+\-.^_`|~]+$/.test(config.cookieName)) {
+    throw new Error("Aura Auth : cookieName contient des caractères interdits.")
+  }
+  if (!/^\/[^\s;]*$/.test(config.cookiePath)) {
+    throw new Error("Aura Auth : cookiePath doit commencer par / et rester simple.")
+  }
+  if (config.cookieDomain && !/^[A-Za-z0-9.-]+$/.test(String(config.cookieDomain))) {
+    throw new Error("Aura Auth : cookieDomain invalide.")
+  }
+  if (
+    config.cookieName.startsWith("__Host-") &&
+    (!config.secureCookies || config.cookiePath !== "/" || config.cookieDomain)
+  ) {
+    throw new Error(
+      "Aura Auth : un cookie __Host- exige Secure, Path=/ et aucun Domain.",
+    )
+  }
+  if (
+    config.cookieHostPrefix &&
+    config.secureCookies &&
+    config.cookiePath === "/" &&
+    !config.cookieDomain &&
+    !config.cookieName.startsWith("__Host-")
+  ) {
+    // Préfixe __Host- : le navigateur refuse tout cookie qui ne serait pas
+    // Secure, Path=/, sans Domain. Cela bloque le cookie tossing d'un
+    // sous-domaine compromis.
+    config.cookieName = `__Host-${config.cookieName}`
   }
 
   return Object.freeze(config)

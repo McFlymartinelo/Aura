@@ -10,6 +10,29 @@
 
 const APPLE_PUSH_HOST = "web.push.apple.com"
 const TOPIC_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
+const VAPID_KEY_PATTERN = /^[A-Za-z0-9_-]{20,200}$/
+
+function assertVapidKey(value, label) {
+  const key = String(value ?? "").trim()
+  if (!VAPID_KEY_PATTERN.test(key)) {
+    throw new Error(`createWebPushSender : ${label} invalide`)
+  }
+  return key
+}
+
+function assertPushEndpoint(endpoint) {
+  const raw = String(endpoint ?? "").trim()
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new Error("createWebPushSender : endpoint push invalide")
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new Error("createWebPushSender : endpoint push invalide (HTTPS requis)")
+  }
+  return raw
+}
 
 /** Hôte d'un endpoint push (`null` si l'URL est invalide). */
 export function endpointHost(endpoint) {
@@ -66,6 +89,14 @@ export async function createWebPushSender({
   if (!publicKey || !privateKey) {
     throw new Error("createWebPushSender : clés VAPID manquantes")
   }
+  const safePublicKey = assertVapidKey(publicKey, "clé publique VAPID")
+  const safePrivateKey = assertVapidKey(privateKey, "clé privée VAPID")
+  const safeSubject = String(subject ?? "").trim()
+  if (!/^(?:mailto:[^\s]+|https:\/\/[^\s]+)$/i.test(safeSubject)) {
+    throw new Error(
+      "createWebPushSender : subject invalide (mailto:… ou https://… attendu)",
+    )
+  }
 
   let webpush
   try {
@@ -77,21 +108,22 @@ export async function createWebPushSender({
     )
   }
 
-  webpush.setVapidDetails(subject, publicKey, privateKey)
+  webpush.setVapidDetails(safeSubject, safePublicKey, safePrivateKey)
 
   return {
     async send(subscription, payload) {
+      const endpoint = assertPushEndpoint(subscription.endpoint)
       const options = pushSendOptions({
         ttl,
         urgency,
         topic,
-        endpoint: subscription.endpoint,
+        endpoint,
       })
 
       try {
         return await webpush.sendNotification(
           {
-            endpoint: subscription.endpoint,
+            endpoint,
             keys: { p256dh: subscription.p256dh, auth: subscription.auth },
           },
           JSON.stringify(payload),
@@ -99,7 +131,7 @@ export async function createWebPushSender({
         )
       } catch (error) {
         if (error && typeof error === "object") {
-          error.host = endpointHost(subscription.endpoint)
+          error.host = endpointHost(endpoint)
         }
         throw error
       }

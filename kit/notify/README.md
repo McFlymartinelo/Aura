@@ -192,8 +192,24 @@ const push = createPushService({
   sender,
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
   appName: "Mon App",
+  // Hôtes autorisés (défaut : FCM, Mozilla, Apple, WNS).
+  // allowedPushHosts: ["push.example.com"],
+  // allowAnyPushHost: true, // à éviter : ouvre la porte au SSRF.
 })
 ```
+
+### Sécurité push
+
+- Les endpoints sont **HTTPS uniquement** et limités à une liste d'hôtes
+  connus (`DEFAULT_PUSH_HOSTS`). Un endpoint arbitraire est refusé : sinon le
+  serveur peut être utilisé comme proxy SSRF.
+- Un endpoint déjà enregistré **ne change pas de propriétaire** : un utilisateur
+  ne peut pas détourner l'abonnement d'un autre.
+- Les URL de notification acceptent un chemin interne (`/rappels`) ou
+  `http(s)://`. `javascript:`, `data:` et les schémas exotiques sont refusés.
+- Le service worker limite `openWindow` à l'origine de l'app et valide
+  `icon` / `badge`.
+- Clés VAPID validées, `subject` limité à `mailto:` ou `https://`.
 
 Routes à exposer (avec ta session) :
 

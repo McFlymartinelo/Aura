@@ -57,6 +57,7 @@ AUTH_OTP_ON_LOGIN=true     # OTP à chaque connexion (défaut : true)
 AUTH_OTP_ECHO=false        # renvoie le code au client — dev uniquement
 AUTH_SECURE_COOKIES=true   # forcé en production
 AUTH_SESSION_TTL=2592000   # secondes (30 jours par défaut)
+AUTH_TRUST_PROXY=1         # 0 = aucun, 1 = un proxy, vide = premier XFF
 ```
 
 Générer le secret :
@@ -232,11 +233,13 @@ httpOnly).
 | `requireOtpOnLogin` | `true` | code à chaque connexion |
 | `requireEmailVerification` | `true` | vérifier l'email à l'inscription |
 | `minPasswordLength` | `8` | validation |
+| `maxPasswordLength` | `128` (plafonné à 512) | validation + anti-DoS scrypt |
 | `sessionTtlSeconds` | 30 jours | durée de session |
 | `otpTtlMs` | 10 min | validité du code |
 | `otpMaxAttempts` | 5 | essais avant invalidation |
 | `otpResendMs` | 30 s | cooldown de renvoi |
 | `cookieName` | `aura_session` | nom du cookie |
+| `cookieHostPrefix` | `true` | préfixe `__Host-` automatique en HTTPS sans Domain |
 | `cookieSameSite` | `Lax` | `None` exige HTTPS |
 | `secureCookies` | prod | cookie `Secure` |
 | `exposeToken` | `false` | renvoyer le token dans le JSON |
@@ -245,8 +248,9 @@ httpOnly).
 | `rateLimitOtpMax` | 8 / 15 min | envois d'OTP par IP |
 | `registrationCode` | `null` | code exigé pour créer un compte (serveur privé) |
 
-`resolveConfig` refuse un secret faible en production et interdit
-`echoOtp` / `exposeToken` implicites.
+`resolveConfig` refuse un secret faible en production (`changeme`, entropie
+trop basse), interdit `echoOtp` / `exposeToken` implicites, valide le nom et le
+chemin du cookie, et borne `maxPasswordLength` à 512.
 
 ---
 
@@ -279,21 +283,35 @@ Codes d'erreur utiles : `invalid_credentials`, `email_taken`,
 
 - **Mots de passe** : scrypt (N=16384, r=8, p=1, 64 octets), sel aléatoire par
   hash, comparaison à temps constant. Format versionné, paramètres relus.
+  Longueur maximale bornée (512) pour éviter un DoS CPU.
 - **Sessions** : JWT HS256 maison (aucune dépendance), 30 jours,
   `token_version` en base : changer ou réinitialiser le mot de passe révoque
   toutes les sessions existantes.
 - **OTP** : 6 chiffres via `crypto.randomInt`, stockés en HMAC-SHA256 avec le
   secret de l'app, 10 minutes, 5 essais, un seul code actif, cooldown 30 s.
-- **Cookies** : `HttpOnly`, `SameSite=Lax`, `Secure` en production, `Path=/`.
+- **Cookies** : `HttpOnly`, `SameSite=Lax`, `Secure` en production, `Path=/`,
+  `Priority=High`, et préfixe `__Host-` automatique en HTTPS sans `Domain`.
+- **Champs privilégiés** : `isAdmin`, `role`, `tokenVersion`, `emailVerified`
+  sont refusés s'ils viennent du client (mass assignment).
+- **Pseudos** : charset strict `[a-z0-9._-]`, pas de balises, pas de caractères
+  invisibles — la porte est fermée avant même l'échappement React.
+- **Entrées** : corps JSON borné (32 Ko Web, 16 Ko Express, 1 Mo node:http),
+  validation serveur de tous les champs, mot de passe de login borné.
+- **Journal** : hook `onSecurityEvent` (`login_failed`, `rate_limited`,
+  `otp_failed`, `password_changed`…) sans jamais inclure le secret.
+- **En-têtes** : `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer` sur les réponses auth.
 - **Énumération** : `login` renvoie toujours « Identifiants incorrects » et
   compare un hash factice quand le compte n'existe pas ; `forgot-password`
   répond `{ ok: true }` même pour une adresse inconnue.
-- **Rate limit** : 20 tentatives / 15 min et 8 OTP / 15 min par IP.
+- **Rate limit** : 20 tentatives / 15 min et 8 OTP / 15 min par IP, mémoire
+  bornée (10 000 clés) pour résister à la rotation d'IP.
 - **Inscriptions** : `registrationCode` permet de fermer la création de comptes
   à un serveur privé (le code est comparé à temps constant).
-- **IP de confiance** : `req.ip` (Express) et `x-forwarded-for` (Web) ne sont
-  fiables que derrière un proxy maîtrisé. Configure `trust proxy` côté Express,
-  sinon un client peut changer d'IP à chaque requête.
+- **IP de confiance** : `req.ip` (Express) et `clientIp` (Web) ne sont fiables
+  que derrière un proxy maîtrisé. L'adaptateur Web accepte
+  `{ trustProxy: 1 }` (un proxy) ou `{ clientIp: (req) => … }` ; l'adaptateur
+  node:http utilise le socket. Configure `trust proxy` côté Express.
 - **Codes en clair** : jamais loggés en production. En dev, le mailer console
   les affiche, et `echoOtp` permet de les renvoyer à l'écran.
 
@@ -338,6 +356,11 @@ app.get("/api/private", async (req, res) => {
   res.json({ hello: user.displayName })
 })
 ```
+
+Pour une route admin, utiliser `auth.requireAdmin({ token })` : le rôle vient de
+la base (`aura_users.is_admin`), jamais du client, et l'absence de droit lève
+une `AuthError(403, code: "forbidden")`. À appliquer sur **chaque** route
+`/admin`, pas seulement dans l'interface.
 
 ---
 

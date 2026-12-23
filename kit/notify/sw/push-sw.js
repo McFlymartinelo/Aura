@@ -27,6 +27,28 @@ function scopeOrigin() {
   return new URL(self.registration.scope).origin;
 }
 
+/** N'ouvre que des URL du périmètre de l'app (pas de javascript:, data:, externe). */
+function safeUrl(value) {
+  try {
+    const url = new URL(String(value || DEFAULT_URL), self.registration.scope);
+    return url.origin === scopeOrigin() ? url.href : DEFAULT_URL;
+  } catch {
+    return DEFAULT_URL;
+  }
+}
+
+function safeAsset(value) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(String(value), self.registration.scope);
+    if (url.origin === scopeOrigin()) return url.href;
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function sameAppClient(client) {
   try {
     return new URL(client.url).origin === scopeOrigin();
@@ -52,13 +74,15 @@ async function showNotification(data) {
     body: data.body,
     tag: data.tag ?? `aura-${Date.now()}`,
     data: {
-      url: data.url ?? DEFAULT_URL,
+      url: safeUrl(data.url),
       ...(data.data ?? {}),
     },
   };
 
-  if (data.icon) options.icon = data.icon;
-  if (data.badge) options.badge = data.badge;
+  const icon = safeAsset(data.icon);
+  const badge = safeAsset(data.badge);
+  if (icon) options.icon = icon;
+  if (badge) options.badge = badge;
   if (Array.isArray(data.actions) && data.actions.length > 0) {
     options.actions = data.actions.slice(0, 2);
   }
@@ -77,7 +101,7 @@ self.addEventListener("push", (event) => {
       } catch {
         await self.registration.showNotification(data.title || DEFAULT_TITLE, {
           body: data.body,
-          data: { url: data.url ?? DEFAULT_URL },
+          data: { url: safeUrl(data.url) },
         });
       }
       await notifyClients(data);
@@ -102,7 +126,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data ?? {};
-  const url = data.url ?? DEFAULT_URL;
+  const url = safeUrl(data.url);
   const payload = { ...data, url };
 
   event.waitUntil(

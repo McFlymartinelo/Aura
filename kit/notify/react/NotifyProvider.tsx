@@ -193,6 +193,7 @@ export function NotifyProvider({
         className="aura-notify-viewport"
         data-style={resolvedStyle}
         data-position={effectivePosition}
+        role="status"
         aria-live="polite"
         aria-label="Notifications"
       >

@@ -10,6 +10,31 @@
 
 import { endpointHost } from "./webpush.mjs"
 
+/**
+ * Hôtes des services push grand public. Un endpoint arbitraire transforme le
+ * serveur en proxy SSRF : on n'accepte que ces domaines par défaut.
+ * Pour un service auto-hébergé, passer `allowedPushHosts` explicitement.
+ */
+export const DEFAULT_PUSH_HOSTS = Object.freeze([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+  "web.push.apple.com",
+  "notify.windows.com",
+])
+
+export function isAllowedPushEndpoint(
+  endpoint,
+  allowedHosts = DEFAULT_PUSH_HOSTS,
+) {
+  const host = endpointHost(endpoint)
+  if (!host) return false
+  return allowedHosts.some(
+    (allowed) => host === allowed || host.endsWith(`.${allowed}`),
+  )
+}
+
 export class NotifyError extends Error {
   constructor(status, message, options = {}) {
     super(message)
@@ -40,6 +65,68 @@ function asText(value, max, label) {
   return text
 }
 
+function safeNotificationUrl(value) {
+  if (value === undefined || value === null || value === "") return null
+  const raw = String(value).trim()
+  if (raw.length > 500) {
+    throw new NotifyError(400, "URL de notification trop longue", {
+      code: "invalid_item",
+    })
+  }
+  // Chemin interne (le cas normal) ou URL http(s). On refuse javascript:, data:
+  // et les schémas exotiques qui finiraient dans openWindow().
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      throw new Error("protocole refusé")
+    }
+    return url.toString()
+  } catch {
+    throw new NotifyError(400, "URL de notification invalide", {
+      code: "invalid_item",
+    })
+  }
+}
+
+function normalizeEndpoint(value, allowedHosts, allowAnyHost) {
+  const raw = String(value ?? "").trim()
+  if (!raw || raw.length > 2048) {
+    throw new NotifyError(400, "Abonnement push invalide", {
+      code: "invalid_subscription",
+    })
+  }
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new NotifyError(400, "Abonnement push invalide", {
+      code: "invalid_subscription",
+    })
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new NotifyError(400, "Abonnement push invalide", {
+      code: "invalid_subscription",
+    })
+  }
+  if (!allowAnyHost && !isAllowedPushEndpoint(url.toString(), allowedHosts)) {
+    throw new NotifyError(400, "Service push non autorisé", {
+      code: "push_host_not_allowed",
+    })
+  }
+  return url.toString()
+}
+
+function strictKey(value) {
+  const key = String(value ?? "").trim()
+  if (key.length < 8 || key.length > 512 || /[\s\u0000-\u001f]/.test(key)) {
+    throw new NotifyError(400, "Abonnement push invalide", {
+      code: "invalid_subscription",
+    })
+  }
+  return key
+}
+
 function normalizeItem(item) {
   if (!item || typeof item !== "object") {
     throw new NotifyError(400, "Notification invalide", { code: "invalid_item" })
@@ -57,7 +144,7 @@ function normalizeItem(item) {
     at: new Date(at).toISOString(),
     title: asText(item.title, 120, "Titre"),
     body: asText(item.body, 500, "Message"),
-    url: item.url ? String(item.url).slice(0, 500) : null,
+    url: safeNotificationUrl(item.url),
     tag: item.tag ? String(item.tag).slice(0, 120) : null,
   }
 }
@@ -68,31 +155,40 @@ export function createPushService({
   vapidPublicKey = null,
   appName = "Aura",
   maxAttempts = 5,
+  allowedPushHosts = DEFAULT_PUSH_HOSTS,
+  allowAnyPushHost = false,
 } = {}) {
   if (!db || typeof db.run !== "function") {
     throw new Error("createPushService : db requis (get, all, run)")
   }
 
+  if (!Array.isArray(allowedPushHosts) || allowedPushHosts.length === 0) {
+    if (!allowAnyPushHost) {
+      throw new Error(
+        "createPushService : allowedPushHosts est vide (utiliser allowAnyPushHost: true en connaissance de cause).",
+      )
+    }
+  }
+  const hosts = allowedPushHosts.map((host) => String(host).toLowerCase())
+
   async function subscribe(userId, subscription) {
     const id = asUserId(userId)
-    const endpoint = String(subscription?.endpoint ?? "").trim()
-    const p256dh = String(subscription?.keys?.p256dh ?? "").trim()
-    const auth = String(subscription?.keys?.auth ?? "").trim()
-
-    if (!endpoint || !p256dh || !auth) {
-      throw new NotifyError(400, "Abonnement push invalide", {
-        code: "invalid_subscription",
-      })
-    }
+    const endpoint = normalizeEndpoint(
+      subscription?.endpoint,
+      hosts,
+      allowAnyPushHost,
+    )
+    const p256dh = strictKey(subscription?.keys?.p256dh)
+    const auth = strictKey(subscription?.keys?.auth)
 
     await db.run(
       `INSERT INTO aura_push_subscriptions
          (user_id, endpoint, p256dh, auth, created_at)
        VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(endpoint) DO UPDATE SET
-         user_id = excluded.user_id,
          p256dh = excluded.p256dh,
-         auth = excluded.auth`,
+         auth = excluded.auth
+       WHERE aura_push_subscriptions.user_id = excluded.user_id`,
       [id, endpoint, p256dh, auth, nowIso()],
     )
 
@@ -218,10 +314,10 @@ export function createPushService({
 
   async function scheduleFor(userId, { includeSent = false } = {}) {
     const id = asUserId(userId)
+    // Fragment constant, jamais une entrée utilisateur.
+    const filter = includeSent ? "" : " AND sent_at IS NULL" // security-ok
     const rows = await db.all(
-      `SELECT * FROM aura_notification_schedule
-       WHERE user_id = ?${includeSent ? "" : " AND sent_at IS NULL"}
-       ORDER BY at ASC`,
+      `SELECT * FROM aura_notification_schedule WHERE user_id = ?${filter} ORDER BY at ASC`, // security-ok
       [id],
     )
     return rows

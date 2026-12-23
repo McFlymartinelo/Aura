@@ -1,6 +1,6 @@
 {
   "name": "aura-design-system",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -15,8 +15,14 @@
   "scripts": {
     "aura": "node cli/aura.mjs",
     "list": "node cli/aura.mjs list",
-    "test:auth": "node --test kit/auth/server/test/auth.test.mjs",
-    "test:notify": "node --test kit/notify/server/test/schedule.test.mjs kit/notify/server/test/webpush-options.test.mjs",
+    "test:auth": "node --test kit/auth/server/test/auth.test.mjs kit/auth/server/test/node.test.mjs kit/auth/server/test/security.test.mjs",
+    "test:express": "node --test kit/auth/server/test/express.test.mjs",
+    "test:notify": "node --test \"kit/notify/server/test/*.test.mjs\"",
+    "test:security": "node --test kit/auth/server/test/security.test.mjs kit/notify/server/test/security.test.mjs",
+    "test": "node --test kit/auth/server/test/auth.test.mjs kit/auth/server/test/node.test.mjs kit/auth/server/test/security.test.mjs \"kit/notify/server/test/*.test.mjs\"",
+    "security": "node scripts/security-check.mjs",
+    "security:strict": "node scripts/security-check.mjs --strict",
+    "hooks:install": "git config core.hooksPath .githooks",
     "auth:secret": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\""
   },
   "engines": {

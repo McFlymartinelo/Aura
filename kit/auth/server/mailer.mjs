@@ -13,6 +13,15 @@
 
 const ACCENT = "#0F766E"
 
+/** Neutralise les injections d'en-tête mail (CR/LF) et borne la valeur. */
+function headerSafe(value, fallback = "") {
+  const text = String(value ?? "")
+    .replace(/[\r\n\u0000]+/g, " ")
+    .trim()
+    .slice(0, 320)
+  return text || fallback
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -52,10 +61,12 @@ export function renderOtpEmail({
   accent = ACCENT,
   ttlMinutes = 10,
 }) {
-  const name = escapeHtml(appName)
-  const copy = copyFor(purpose, appName)
+  const safeAppName = headerSafe(appName, "Aura")
+  const name = escapeHtml(safeAppName)
+  const copy = copyFor(purpose, safeAppName)
   const digits = escapeHtml(String(code).split("").join(" "))
   const safeAccent = /^#[0-9a-f]{3,8}$/i.test(accent) ? accent : ACCENT
+  const safeTtl = Math.max(1, Math.min(60, Number(ttlMinutes) || 10))
 
   const html = `<!DOCTYPE html>
 <html lang="fr">
@@ -70,7 +81,7 @@ export function renderOtpEmail({
     <div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${safeAccent}">${name}</div>
     <p style="margin:18px 0 0;font-size:15px;line-height:1.5;color:#4b5563">${escapeHtml(copy.lead)}</p>
     <div style="margin:20px 0;padding:16px 8px;background:#f3f6f8;border-radius:12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:32px;line-height:1.2;letter-spacing:.26em;font-weight:700;color:#111827">${digits}</div>
-    <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280">Ce code expire dans ${ttlMinutes} minutes.<br>Si tu n'es pas à l'origine de cette demande, ignore ce mail.</p>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280">Ce code expire dans ${safeTtl} minutes.<br>Si tu n'es pas à l'origine de cette demande, ignore ce mail.</p>
   </div>
 </body>
 </html>`
@@ -79,13 +90,26 @@ export function renderOtpEmail({
 
 ${code}
 
-Ce code expire dans ${ttlMinutes} minutes.
+Ce code expire dans ${safeTtl} minutes.
 Si tu n'es pas à l'origine de cette demande, ignore ce mail.`
 
   return { subject: copy.subject, html, text }
 }
 
-export function createConsoleMailer({ appName = "Aura", log = console } = {}) {
+export function createConsoleMailer({
+  appName = "Aura",
+  log = console,
+  allowInProduction = false,
+} = {}) {
+  if (
+    !allowInProduction &&
+    typeof process !== "undefined" &&
+    process.env?.NODE_ENV === "production"
+  ) {
+    throw new Error(
+      "createConsoleMailer est interdit en production : le code OTP serait loggé.",
+    )
+  }
   return {
     async sendOtp({ to, code, purpose }) {
       const line = `[aura-auth] OTP ${purpose} pour ${to} : ${code}`
@@ -110,14 +134,29 @@ export function createResendMailer({
 
   return {
     async sendOtp({ to, code, purpose }) {
+      const safeTo = headerSafe(to)
+      if (!safeTo || !safeTo.includes("@")) {
+        throw new Error("createResendMailer : destinataire invalide")
+      }
+      const safeFrom = headerSafe(from)
+      if (!safeFrom) {
+        throw new Error("createResendMailer : expéditeur invalide")
+      }
+
       const { subject, html, text } = renderOtpEmail({ code, purpose, appName, accent })
+      const signal =
+        typeof globalThis.AbortSignal?.timeout === "function"
+          ? globalThis.AbortSignal.timeout(15_000)
+          : undefined
+
       const response = await fetchImpl("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           authorization: `Bearer ${apiKey}`,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ from, to, subject, html, text }),
+        body: JSON.stringify({ from: safeFrom, to: safeTo, subject, html, text }),
+        signal,
       })
 
       if (!response.ok) {
@@ -144,11 +183,37 @@ export function normalizeMailer(mailer, config) {
     resolved = createConsoleMailer({ appName: config.appName })
   }
 
-  if (typeof resolved === "function") return resolved
+  if (typeof resolved === "function") {
+    return withValidation(resolved)
+  }
 
   const sendOtp = resolved.sendOtp
   if (typeof sendOtp !== "function") {
     throw new Error("Aura Auth : mailer invalide (attendu : fonction ou { sendOtp })")
   }
-  return (message) => sendOtp.call(resolved, message)
+  return withValidation((message) => sendOtp.call(resolved, message))
+}
+
+/**
+ * Valide et normalise le message avant de le confier au mailer de l'app :
+ * destinataire propre, code à 6 chiffres, purpose connu.
+ */
+function withValidation(send) {
+  return async function sendValidated(message) {
+    if (!message || typeof message !== "object") {
+      throw new Error("Aura Auth : message OTP invalide")
+    }
+    const to = headerSafe(message.to)
+    if (!to || !to.includes("@")) {
+      throw new Error("Aura Auth : destinataire OTP invalide")
+    }
+    const code = String(message.code ?? "").trim()
+    if (!/^\d{6}$/.test(code)) {
+      throw new Error("Aura Auth : code OTP invalide")
+    }
+    const purpose = ["register", "login", "reset"].includes(message.purpose)
+      ? message.purpose
+      : "register"
+    return send({ ...message, to, code, purpose })
+  }
 }

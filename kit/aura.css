@@ -132,6 +132,7 @@
 [data-accent="violet"] { --aura-accent-h: 300; }
 [data-accent="rose"] { --aura-accent-h: 12; }
 [data-accent="amber"] { --aura-accent-h: 72; --aura-accent-c: 0.15; }
+[data-accent="terracotta"] { --aura-accent-h: 39.3; --aura-accent-c: 0.149; }
 [data-accent="lime"] { --aura-accent-h: 138; }
 [data-accent="mono"] { --aura-accent-h: 250; --aura-accent-c: 0.018; }
 

@@ -71,6 +71,10 @@ Aura/
 │   ├── auth/                 # serveur zéro-dép + écrans React
 │   └── notify/               # notifications in-app + push VAPID
 ├── skills/aura-mobile/       # skill OpenCode / Claude Code
+├── prompts/                  # prompts audit / hardening / pré-prod
+├── scripts/security-check.mjs
+├── SECURITY.md               # 14 attaques + verrous Aura
+├── AGENTS.md                 # règles agents + anti prompt injection
 ├── DESIGN.md                 # règles de direction artistique
 └── README.md
 ```
@@ -344,6 +348,30 @@ Règle : **une** animation principale par écran. Le reste doit être silencieux
 
 ---
 
+## Sécurité
+
+Aura est livré avec ses garde-fous, mais chaque application doit fermer ses
+propres portes (rôles, IDOR, prix, uploads, paiements…).
+
+- **`SECURITY.md`** : les 14 attaques à tester, ce qui est déjà verrouillé, ce
+  qui reste à faire.
+- **`AGENTS.md`** : règles pour les agents de code, dont la défense contre la
+  prompt injection.
+- **`prompts/`** : prompts prêts à coller (audit, hardening, revue avant prod).
+
+```bash
+npm test              # tests auth + notify + sécurité
+npm run security      # scan secrets et motifs à risque
+npm run security:strict
+npm run hooks:install # hook de pré-commit
+```
+
+Messages d'erreur génériques, cookies `HttpOnly` + `Secure`, OTP à essais
+limités, requêtes SQL paramétrées, endpoints push limités : le détail est dans
+`SECURITY.md`.
+
+---
+
 ## Check-list avant livraison
 
 - [ ] Testé à 360 px, 390 px, 430 px et desktop.
@@ -359,6 +387,8 @@ Règle : **une** animation principale par écran. Le reste doit être silencieux
       déploiement.
 - [ ] Lighthouse : PWA installable, contraste OK.
 - [ ] Build + typecheck + tests verts.
+- [ ] `npm run security` vert, aucun `.env` / `.db` / clé dans Git.
+- [ ] `SECURITY.md` parcouru : auth, IDOR, SQL, XSS, uploads, rate limit.
 
 ---
 

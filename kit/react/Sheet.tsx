@@ -72,6 +72,11 @@ export function Sheet({
       }
       const firstNode = nodes[0]
       const lastNode = nodes[nodes.length - 1]
+      if (!firstNode || !lastNode) {
+        event.preventDefault()
+        panel.focus()
+        return
+      }
       if (event.shiftKey && document.activeElement === firstNode) {
         event.preventDefault()
         lastNode.focus()

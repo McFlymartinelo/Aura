@@ -16,9 +16,50 @@ import { fileURLToPath } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const KIT = path.join(ROOT, "kit")
-const VERSION = "0.4.0"
+const VERSION = "0.5.0"
 
 const STACKS = new Set(["vite", "next", "astro", "nuxt", "html"])
+const ACCENTS = new Set([
+  "teal",
+  "ocean",
+  "indigo",
+  "violet",
+  "rose",
+  "amber",
+  "lime",
+  "mono",
+  "terracotta",
+])
+const COMPONENT_NAME = /^[A-Za-z][A-Za-z0-9]*$/
+const ACCENT_NAME = /^[a-z][a-z0-9-]{0,31}$/
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
+
+/** Nettoie un nom destiné au manifest / README (pas de HTML, JSON ou shell). */
+function safeName(value, fallback = "Aura") {
+  const name = String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f"\\<>`]/g, "")
+    .trim()
+    .slice(0, 60)
+  return name || fallback
+}
+
+function safeTheme(value) {
+  const color = String(value ?? "").trim()
+  if (!HEX_COLOR.test(color)) {
+    fail(`Couleur de thème invalide « ${color} » — format attendu : #RRGGBB.`)
+  }
+  return color
+}
+
+function safeAccent(value) {
+  const accent = String(value ?? "").trim()
+  if (!ACCENTS.has(accent)) {
+    fail(
+      `Accent inconnu « ${accent} ». Valeurs : ${[...ACCENTS].join(", ")}.`,
+    )
+  }
+  return accent
+}
 
 function parseArgs(argv) {
   const flags = { _: [] }
@@ -71,7 +112,8 @@ async function copyFile(from, to) {
 async function renderTemplate(from, to, values) {
   let content = await readFile(from, "utf8")
   for (const [key, value] of Object.entries(values)) {
-    content = content.replaceAll(`__${key}__`, value)
+    // Fonction de remplacement : évite l'interprétation des motifs $& / $1.
+    content = content.replaceAll(`__${key}__`, () => String(value))
   }
   await mkdir(path.dirname(to), { recursive: true })
   await writeFile(to, content, "utf8")
@@ -120,10 +162,10 @@ async function installNotify(dest) {
 async function init(flags) {
   const target = path.resolve(flags.dir ?? process.cwd())
   const stack = flags.stack ?? "vite"
-  const name = flags.name ?? path.basename(target)
+  const name = safeName(flags.name ?? path.basename(target))
   const force = Boolean(flags.force)
-  const theme = flags.theme ?? "#0B1220"
-  const accent = flags.accent ?? "teal"
+  const theme = safeTheme(flags.theme ?? "#0B1220")
+  const accent = safeAccent(flags.accent ?? "teal")
 
   if (!STACKS.has(stack)) {
     fail(`Stack inconnue « ${stack} ». Valeurs : ${[...STACKS].join(", ")}.`)
@@ -302,6 +344,14 @@ async function add(flags) {
   )
   if (components.length === 0) return
 
+  for (const name of components) {
+    if (!COMPONENT_NAME.test(name)) {
+      fail(
+        `Nom de composant invalide « ${name} » — lettres et chiffres uniquement (ex. Button).`,
+      )
+    }
+  }
+
   await copyFile(path.join(KIT, "react", "cn.ts"), path.join(dest, "react", "cn.ts"))
   await copyFile(
     path.join(KIT, "react", "icons.tsx"),
@@ -333,9 +383,15 @@ async function list() {
 }
 
 async function theme(flags) {
-  const hue = Number(flags._[0] ?? 230)
-  const name = flags.name ?? `custom-${hue}`
-  if (!Number.isFinite(hue)) fail("La teinte doit être un nombre (0-360).")
+  const rawHue = Number(flags._[0] ?? 230)
+  const hue = ((rawHue % 360) + 360) % 360
+  const name = String(flags.name ?? `custom-${Math.round(hue)}`)
+  if (!Number.isFinite(rawHue)) fail("La teinte doit être un nombre (0-360).")
+  if (!ACCENT_NAME.test(name)) {
+    fail(
+      "Nom d'accent invalide — minuscules, chiffres et tirets uniquement (ex. violet).",
+    )
+  }
   log("")
   log("  Ajoute ce bloc dans ton CSS, après aura.css :")
   log("")

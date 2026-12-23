@@ -13,6 +13,15 @@ export function createExpressAuthRouter(auth, options = {}) {
   const { cors, jsonLimit = "16kb" } = options
   const config = auth.config
   const router = express.Router()
+  const clientIp =
+    typeof options.clientIp === "function" ? options.clientIp : (req) => req.ip
+
+  router.use((req, res, next) => {
+    res.setHeader("Cache-Control", "no-store")
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    res.setHeader("Referrer-Policy", "no-referrer")
+    next()
+  })
 
   if (cors) {
     const origin = typeof cors === "string" ? cors : cors.origin
@@ -142,7 +151,7 @@ export function createExpressAuthRouter(auth, options = {}) {
       return auth.changePassword({
         ...req.body,
         userId: user.id,
-        ip: req.ip,
+        ip: clientIp(req),
       })
     }),
   )

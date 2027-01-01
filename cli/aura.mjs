@@ -318,6 +318,23 @@ ${
   log("")
 }
 
+/** Fichiers du kit importés par un composant et absents du projet (jamais écrasés). */
+async function copyMissingImports(file, reactDest) {
+  const content = await readFile(path.join(KIT, "react", file), "utf8")
+  for (const [, name] of content.matchAll(/from "\.\/([A-Za-z]+)"/g)) {
+    const dependency = [`${name}.tsx`, `${name}.ts`].find((candidate) =>
+      existsSync(path.join(KIT, "react", candidate)),
+    )
+    if (!dependency || existsSync(path.join(reactDest, dependency))) continue
+    await copyFile(
+      path.join(KIT, "react", dependency),
+      path.join(reactDest, dependency),
+    )
+    log(`  + react/${dependency} (requis par ${file})`)
+    await copyMissingImports(dependency, reactDest)
+  }
+}
+
 async function add(flags) {
   const target = path.resolve(flags.dir ?? process.cwd())
   const stack = flags.stack ?? "vite"
@@ -364,6 +381,17 @@ async function add(flags) {
     if (!existsSync(source)) fail(`Composant inconnu : ${name}`)
     await copyFile(source, path.join(dest, "react", file))
     log(`  + react/${file}`)
+    await copyMissingImports(file, path.join(dest, "react"))
+  }
+
+  if (components.includes("AppUpdateBar")) {
+    const css = await readFile(path.join(dest, "aura.css"), "utf8").catch(() => "")
+    if (!css.includes(".aura-update")) {
+      log("")
+      log("  ! Styles absents : reprendre dans aura.css les blocs .aura-update et")
+      log("    .aura-news de kit/aura.css.")
+    }
+    log("  Réglages : voir « Annoncer une nouvelle version » dans pwa/README.md.")
   }
 }
 

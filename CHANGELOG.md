@@ -1,5 +1,15 @@
 # Journal
 
+## Non publié
+
+- **Nouvelle version** : `AppUpdateBar` annonce une mise à jour et ses
+  nouveautés (`whats-new.json`), et ne recharge qu'à la demande. Hook
+  `useAppUpdate` pour un affichage sur mesure, `beforeReload` pour enregistrer
+  un travail en cours. Mise en place dans `kit/pwa/README.md`.
+- **CLI** : `aura add` copie aussi les fichiers dont le composant a besoin, sans
+  écraser ceux de l'app.
+- Comportement par défaut de `registerServiceWorker()` inchangé.
+
 ## 0.5.0 — 2026-12-04
 
 - **Sécurité** : nouvelle check-list `SECURITY.md` (14 attaques), règles

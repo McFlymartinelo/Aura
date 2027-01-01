@@ -84,6 +84,8 @@ Règles :
 - Vite : `kit/pwa/vite-plugin-pwa.snippet.ts.txt`.
 - Next : `kit/pwa/next-manifest.ts.txt` + `@serwist/next`.
 - `PwaInstallCard` sur l'accueil, jamais en overlay bloquant.
+- `AppUpdateBar` juste au-dessus de `BottomTabs`, avec `registerType: "prompt"`
+  et `autoReload: false` (`kit/pwa/README.md`).
 - Tester en mode avion après installation.
 
 ### 7. Auth (si l'app a des comptes)

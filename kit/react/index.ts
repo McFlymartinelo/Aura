@@ -84,6 +84,18 @@ export type {
 export { PwaInstallCard } from "./PwaInstallCard"
 export type { PwaInstallCardProps } from "./PwaInstallCard"
 
+export { AppUpdateBar } from "./AppUpdateBar"
+export type { AppUpdateBarProps, AppUpdateLabels } from "./AppUpdateBar"
+
+export { useAppUpdate } from "./useAppUpdate"
+export type { AppUpdate } from "./useAppUpdate"
+export type {
+  Release,
+  ReleaseItem,
+  UpdateOptions,
+  UpdateState,
+} from "./updates"
+
 export {
   CheckIcon,
   ChevronDownIcon,

@@ -313,6 +313,7 @@ sont optionnelles : le kit fournit `XIcon`, `ChevronRightIcon`,
 | `Skeleton` | `lines`, `shortLast`, `height`, `width` |
 | `EmptyState` | `icon`, `title`, `description`, `action` |
 | `PwaInstallCard` | `appName`, `title`, `description`, `installLabel`, `storageKey`, `onInstalled` |
+| `AppUpdateBar` | `newsUrl`, `beforeReload`, `checkEvery`, `storageKey`, `labels` ; juste au-dessus de `BottomTabs` |
 
 ### Motion et PWA
 
@@ -435,6 +436,10 @@ await registerServiceWorker("/sw.js") // autoReload + checkUpdate par défaut
 
 `registerServiceWorker` recharge uniquement si la page était déjà contrôlée
 (pas de boucle au premier démarrage). À appeler une seule fois par page.
+
+Pour prévenir au lieu de recharger d'office : `registerType: "prompt"`,
+`registerServiceWorker("/sw.js", { autoReload: false })` et `AppUpdateBar`
+(nouveautés lues dans `public/whats-new.json`). Détails : `pwa/README.md`.
 
 ### Installation
 
@@ -810,7 +815,7 @@ côté serveur.
 ### Commandes
 
 ```bash
-npm test                 # tests auth + notify + sécurité
+npm test                 # tests auth + notify + mises à jour + sécurité
 npm run test:express     # si express est installé
 npm run security         # scan secrets et motifs à risque
 npm run security:strict  # les avertissements bloquent aussi

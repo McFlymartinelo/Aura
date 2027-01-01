@@ -66,7 +66,7 @@ Aura/
 ├── cli/aura.mjs              # init / add / list / theme
 ├── kit/
 │   ├── aura.css              # tokens + base + composants + utilitaires
-│   ├── react/                # 18 primitives accessibles
+│   ├── react/                # primitives accessibles
 │   ├── pwa/                  # manifest, head, icônes, offline, snippets
 │   ├── auth/                 # serveur zéro-dép + écrans React
 │   └── notify/               # notifications in-app + push VAPID
@@ -144,6 +144,7 @@ node cli/aura.mjs theme 265 --name violet
 | `Stat`, `ListRow`, `Avatar` | données et listes |
 | `Skeleton`, `EmptyState` | chargement et vide |
 | `PwaInstallCard` | installation PWA |
+| `AppUpdateBar`, `useAppUpdate` | nouvelle version : nouveautés et rechargement choisi |
 | `AuthScreen`, `AuthProvider`, `useAuth` | module auth (opt-in) : inscription, OTP, session |
 | `NotifyProvider`, `useNotify` | module notify : styles instrument / bandeau / carte |
 | `PushCard`, `usePush` | module notify : réglages push + diagnostic iOS / HTTPS |
@@ -360,7 +361,7 @@ propres portes (rôles, IDOR, prix, uploads, paiements…).
 - **`prompts/`** : prompts prêts à coller (audit, hardening, revue avant prod).
 
 ```bash
-npm test              # tests auth + notify + sécurité
+npm test              # tests auth + notify + mises à jour + sécurité
 npm run security      # scan secrets et motifs à risque
 npm run security:strict
 npm run hooks:install # hook de pré-commit

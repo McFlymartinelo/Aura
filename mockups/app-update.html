@@ -247,7 +247,11 @@
           else if (target.closest("[data-later]")) setState(null)
         })
         document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet() })
-        addEventListener("message", ({ data }) => {
+        addEventListener("message", (event) => {
+          // En file://, l'origine vaut "null" : seule la page parente est vérifiée.
+          const sameOrigin = event.origin === location.origin || location.protocol === "file:"
+          if (!sameOrigin || event.source !== parent) return
+          const { data } = event
           if (data?.theme) document.documentElement.dataset.theme = data.theme
           if (data?.accent) document.documentElement.dataset.accent = data.accent
           if (data?.state) {

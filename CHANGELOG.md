@@ -6,6 +6,28 @@
   nouveautés (`whats-new.json`), et ne recharge qu'à la demande. Hook
   `useAppUpdate` pour un affichage sur mesure, `beforeReload` pour enregistrer
   un travail en cours. Mise en place dans `kit/pwa/README.md`.
+- **Sécurité, codes OTP** : chaque essai est compté avant la comparaison. Des
+  demandes simultanées pouvaient dépasser la limite de 5 essais, ou utiliser deux
+  fois un même code, avec une base asynchrone (PostgreSQL, Turso…). Un adaptateur
+  maison doit renvoyer `changes` dans `run()`, sinon la vérification échoue.
+- **Retour du téléphone** : il ferme un `Sheet` ouvert au lieu de quitter l'app
+  (`closeOnBack={false}` pour s'en passer). Hook `useBackLayer` pour les autres
+  écrans.
+- **Formulaires** : `FormSheet`, `Check`, `CheckRow`, `Stepper`.
+- **États d'écran** : `Page`, `LoadingCard`, `ErrorCard`, `ActionError`.
+- **Hooks** : `usePolling`, `useWakeLock`, `useMediaQuery`, `useDevice`.
+- **Auth** : `createBrevoMailer`.
+- **Corrections** : titre et sous-titre de `ListRow` superposés, champs date et
+  heure trop larges sur téléphone, textes illisibles sur la carte héro en thème
+  clair, notifications posées sur la barre d'onglets, proposition d'installation
+  perdue quand la carte s'affiche tard.
+- **Barre d'onglets** : elle reste à l'écran sur téléphone, même si le contenu est
+  long. `Screen` doit être placé directement dans `aura-frame` ; c'est lui qui
+  défile, et non plus la page.
+- **Zones tactiles** : petits boutons, puces, segments et boutons des
+  notifications passent à 44 px ; ces éléments sont donc un peu plus hauts.
+- **CLI** : `aura add` accepte les hooks et signale les styles absents, `aura
+  list` les affiche.
 - **CLI** : `aura add` copie aussi les fichiers dont le composant a besoin, sans
   écraser ceux de l'app.
 - Comportement par défaut de `registerServiceWorker()` inchangé.

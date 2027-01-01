@@ -83,7 +83,7 @@ export function PwaInstallCard({
             {appName}
           </p>
         </div>
-        <IconButton label="Masquer" onClick={dismiss} style={{ width: 32, height: 32 }}>
+        <IconButton label="Masquer" onClick={dismiss}>
           <XIcon size={16} />
         </IconButton>
       </div>

@@ -318,13 +318,27 @@ ${
   log("")
 }
 
+/** Blocs d'aura.css à reprendre quand le projet a une version plus ancienne. */
+const COMPONENT_STYLES = {
+  AppUpdateBar: [".aura-update", ".aura-news"],
+  Check: [".aura-check"],
+  FormSheet: [".aura-form"],
+  Page: [".aura-page"],
+  Stepper: [".aura-stepper"],
+}
+
+/** `Button` → `Button.tsx`, `usePolling` → `usePolling.ts`. */
+function kitFile(name) {
+  return [`${name}.tsx`, `${name}.ts`].find((file) =>
+    existsSync(path.join(KIT, "react", file)),
+  )
+}
+
 /** Fichiers du kit importés par un composant et absents du projet (jamais écrasés). */
 async function copyMissingImports(file, reactDest) {
   const content = await readFile(path.join(KIT, "react", file), "utf8")
   for (const [, name] of content.matchAll(/from "\.\/([A-Za-z]+)"/g)) {
-    const dependency = [`${name}.tsx`, `${name}.ts`].find((candidate) =>
-      existsSync(path.join(KIT, "react", candidate)),
-    )
+    const dependency = kitFile(name)
     if (!dependency || existsSync(path.join(reactDest, dependency))) continue
     await copyFile(
       path.join(KIT, "react", dependency),
@@ -376,33 +390,44 @@ async function add(flags) {
   )
 
   for (const name of components) {
-    const file = `${name}.tsx`
-    const source = path.join(KIT, "react", file)
-    if (!existsSync(source)) fail(`Composant inconnu : ${name}`)
-    await copyFile(source, path.join(dest, "react", file))
+    const file = kitFile(name)
+    if (!file) fail(`Composant inconnu : ${name}`)
+    await copyFile(path.join(KIT, "react", file), path.join(dest, "react", file))
     log(`  + react/${file}`)
     await copyMissingImports(file, path.join(dest, "react"))
   }
 
+  const css = await readFile(path.join(dest, "aura.css"), "utf8").catch(() => "")
+  const missing = components
+    .flatMap((name) => COMPONENT_STYLES[name] ?? [])
+    .filter((block) => !css.includes(block))
+  if (missing.length > 0) {
+    log("")
+    log("  ! Styles absents : reprendre dans aura.css, depuis kit/aura.css,")
+    log(`    les blocs ${missing.join(", ")}.`)
+  }
+
   if (components.includes("AppUpdateBar")) {
-    const css = await readFile(path.join(dest, "aura.css"), "utf8").catch(() => "")
-    if (!css.includes(".aura-update")) {
-      log("")
-      log("  ! Styles absents : reprendre dans aura.css les blocs .aura-update et")
-      log("    .aura-news de kit/aura.css.")
-    }
     log("  Réglages : voir « Annoncer une nouvelle version » dans pwa/README.md.")
   }
 }
 
 async function list() {
-  const files = (await readdir(path.join(KIT, "react")))
+  const entries = await readdir(path.join(KIT, "react"))
+  const hooks = entries
+    .filter((file) => /^use[A-Z]\w*\.ts$/.test(file))
+    .map((file) => file.replace(/\.ts$/, ""))
+    .sort()
+  const files = entries
     .filter((file) => file.endsWith(".tsx") && !file.startsWith("icons"))
     .map((file) => file.replace(/\.tsx$/, ""))
     .sort()
   log("")
   log("  Composants Aura :")
   log(`    ${files.join(", ")}`)
+  log("")
+  log("  Hooks :")
+  log(`    ${hooks.join(", ")}`)
   log("")
   log("  Modules :")
   log("    auth    →  aura add auth")

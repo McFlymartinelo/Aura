@@ -307,7 +307,15 @@ sont optionnelles : le kit fournit `XIcon`, `ChevronRightIcon`,
 | `Chip` | `active` |
 | `Badge` | `tone` (`accent`, `success`, `warn`, `danger`, `neutral`) |
 | `Avatar` | enfant/texte |
-| `Sheet` | `open`, `onClose`, `title`, `description`, `footer`, `dismissible` ; portail, rôle dialog, focus trap, Échap, scroll lock, restitution du focus |
+| `Sheet` | `open`, `onClose`, `title`, `description`, `footer`, `dismissible`, `closeOnBack` ; portail, rôle dialog, focus trap, Échap, Retour du téléphone, scroll lock, restitution du focus |
+| `FormSheet` | `open`, `onClose`, `title`, `onSubmit` (`true` ferme, texte = erreur, `false` = déjà signalé), `submitLabel`, `onRemove`, `removeLabel`, `errorMessage`, `onError` |
+| `Check` / `CheckRow` | `checked`, `onChange`, `label` ou `title`, `mark`, `meta`, `onOpen`, `openLabel` |
+| `Stepper` | `label`, `value`, `onChange`, `step`, `min`, `max`, `unit`, `hint`, `format` ; accepte la virgule |
+| `Page` | `title`, `eyebrow`, `onBack`, `action`, `focusKey`, `documentTitle` |
+| `LoadingCard` / `ErrorCard` / `ActionError` | `label`, `lines` / `title`, `message`, `onRetry` / enfant |
+| `useBackLayer` | `active`, `onBack`, `level` (`BACK_LEVEL`) ; pour un écran sans adresse propre |
+| `usePolling` / `useWakeLock` | `run`, `delay`, `{ enabled }` / `active` |
+| `useDevice` / `useMediaQuery` | `phone` · `tablet` (≥ 600 × 450) · `desktop` (≥ 1280) / requête |
 | `Stat` | `label`, `value`, `hint`, `tone` |
 | `ListRow` | `icon`, `title`, `subtitle`, `meta`, `trailing`, `onClick` |
 | `Skeleton` | `lines`, `shortLast`, `height`, `width` |
@@ -484,6 +492,8 @@ AUTH_SECURE_COOKIES=true     # forcé en production
 AUTH_SESSION_TTL=2592000     # secondes (30 jours par défaut)
 AUTH_TRUST_PROXY=1           # 0 = aucun, 1 = un proxy, vide = premier XFF
 RESEND_API_KEY=              # si mailer Resend
+BREVO_API_KEY=               # si mailer Brevo
+BREVO_SENDER_EMAIL=          # expéditeur validé chez Brevo
 AUTH_MAIL_FROM="Mon App <noreply@example.com>"
 ```
 

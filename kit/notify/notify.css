@@ -17,6 +17,11 @@
   bottom: calc(12px + env(safe-area-inset-bottom));
 }
 
+/* Au-dessus de la barre d'onglets quand l'écran en a une. */
+body:has(.aura-tabbar) .aura-notify-viewport[data-position="bottom"] {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
 .aura-notify-viewport[data-position="top"] {
   top: calc(12px + env(safe-area-inset-top));
 }
@@ -80,6 +85,9 @@
 
 .aura-notify__action {
   flex: none;
+  min-width: var(--aura-tap);
+  min-height: var(--aura-tap);
+  margin-block: -6px;
   padding: 4px 8px;
   border: 0;
   border-radius: 999px;
@@ -98,19 +106,20 @@
 .aura-notify__close {
   flex: none;
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: var(--aura-tap);
+  height: var(--aura-tap);
+  margin: -6px -8px -6px -6px;
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: var(--aura-surface-2);
+  background: transparent;
   color: var(--aura-ink-3);
   cursor: pointer;
 }
 
 .aura-notify__close svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 .aura-notify__progress {

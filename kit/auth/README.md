@@ -339,12 +339,25 @@ const auth = createAuthService({
 })
 ```
 
-`createResendMailer` est fourni (API HTTP, zéro dépendance). Pour SMTP, passe
+`createResendMailer` et `createBrevoMailer` sont fournis (API HTTP, zéro
+dépendance) :
+
+```js
+createBrevoMailer({
+  apiKey: process.env.BREVO_API_KEY,
+  senderEmail: process.env.BREVO_SENDER_EMAIL, // validé chez Brevo
+  appName: "Mon App",
+})
+```
+
+Pour SMTP, passe
 ta propre fonction basée sur nodemailer — l'application porte la dépendance,
 pas le kit.
 
 **Base de données** : objet `{ get(sql, params), all(sql, params), run(sql, params) }`.
-`run` renvoie `{ lastInsertRowid, changes }`. Le schéma SQL est dans
+`run` renvoie `{ lastInsertRowid, changes }`. `changes`, le nombre de lignes
+modifiées, est obligatoire : il limite les essais de code et empêche qu'un code
+serve deux fois. Sans lui, la vérification échoue. Le schéma SQL est dans
 `schema.sql` (tables préfixées `aura_`).
 
 **Routes protégées** : le service expose `auth.requireSession({ token })` et

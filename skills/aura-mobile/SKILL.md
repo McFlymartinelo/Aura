@@ -73,7 +73,13 @@ Règles :
 - Une seule `Card variant="hero"` par écran.
 - Un seul accent. Les états utilisent `--aura-success/warn/danger`.
 - Cibles ≥ 44 px, safe areas (`env(safe-area-inset-*)`).
-- `Sheet` pour les actions secondaires, pas une nouvelle route.
+- `Sheet` pour les actions secondaires, pas une nouvelle route ; `FormSheet` s'il
+  contient un formulaire.
+- Écran ou onglet sans adresse propre : `useBackLayer`, pour que le Retour du
+  téléphone le ferme au lieu de quitter l'app.
+- `Page`, `LoadingCard` et `ErrorCard` pour le titre, l'attente et l'échec ;
+  `Stepper`, `Check` et `CheckRow` avant d'écrire un contrôle maison.
+- `usePolling` pour relire des données, pas un `setInterval`.
 - `withViewTransition` pour les changements d'écran.
 - Pas de couleur hexadécimale dans un écran.
 

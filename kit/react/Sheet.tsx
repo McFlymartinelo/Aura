@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "./cn"
 import { XIcon } from "./icons"
+import { BACK_LEVEL, useBackLayer } from "./useBackLayer"
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -14,12 +15,14 @@ export interface SheetProps {
   children?: ReactNode
   footer?: ReactNode
   dismissible?: boolean
+  /** Le geste ou bouton Retour du téléphone ferme le panneau. Défaut : vrai. */
+  closeOnBack?: boolean
   className?: string
 }
 
 /**
  * Bottom sheet accessible : piège de focus, fermeture Échap, verrouillage
- * du scroll et restitution du focus à la fermeture.
+ * du scroll, restitution du focus et fermeture par le Retour du téléphone.
  */
 export function Sheet({
   open,
@@ -29,6 +32,7 @@ export function Sheet({
   children,
   footer,
   dismissible = true,
+  closeOnBack = true,
   className,
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -40,6 +44,14 @@ export function Sheet({
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
+
+  useBackLayer(
+    open && closeOnBack,
+    () => {
+      if (dismissible) onClose()
+    },
+    BACK_LEVEL.sheet,
+  )
 
   useEffect(() => {
     if (!open) return

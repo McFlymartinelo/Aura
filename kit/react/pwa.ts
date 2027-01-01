@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
+import { createInstallStore, NO_INSTALL } from "./installPrompt"
+import type { InstallOutcome, InstallState } from "./installPrompt"
 
-export interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>
-}
+export type { BeforeInstallPromptEvent } from "./installPrompt"
+
+const installStore =
+  typeof window === "undefined" ? null : createInstallStore(window)
 
 /** Vrai si l'app tourne déjà en mode installé (standalone). */
 export function isStandalone(): boolean {
@@ -19,44 +21,37 @@ export function isStandalone(): boolean {
 export interface PwaInstallState {
   canInstall: boolean
   installed: boolean
-  install: () => Promise<"accepted" | "dismissed" | "unavailable">
+  install: () => Promise<InstallOutcome>
+}
+
+function subscribeInstall(listener: () => void) {
+  return installStore?.subscribe(listener) ?? (() => {})
+}
+
+function getInstallState(): InstallState {
+  return installStore?.getState() ?? NO_INSTALL
 }
 
 /**
- * Capture l'événement `beforeinstallprompt` et expose une installation
- * déclenchable depuis l'UI (Chrome/Edge/Android). Sur iOS, l'utilisateur
- * doit passer par Partager → « Sur l'écran d'accueil » : afficher un guide.
+ * Installation déclenchable depuis l'UI (Chrome/Edge/Android). L'événement est
+ * gardé dès le chargement d'Aura, même si la carte s'affiche plus tard. Sur iOS,
+ * l'utilisateur doit passer par Partager → « Sur l'écran d'accueil » : afficher
+ * un guide.
  */
 export function usePwaInstall(): PwaInstallState {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(isStandalone)
+  const { event, installed: justInstalled } = useSyncExternalStore(
+    subscribeInstall,
+    getInstallState,
+    () => NO_INSTALL,
+  )
+  const [standalone] = useState(isStandalone)
+  const installed = standalone || justInstalled
 
-  useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault()
-      setDeferred(event as BeforeInstallPromptEvent)
-    }
-    const onInstalled = () => {
-      setInstalled(true)
-      setDeferred(null)
-    }
-    window.addEventListener("beforeinstallprompt", onPrompt)
-    window.addEventListener("appinstalled", onInstalled)
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt)
-      window.removeEventListener("appinstalled", onInstalled)
-    }
-  }, [])
-
-  async function install(): Promise<"accepted" | "dismissed" | "unavailable"> {
-    if (!deferred) return "unavailable"
-    await deferred.prompt()
-    const choice = await deferred.userChoice
-    setDeferred(null)
-    return choice.outcome
+  return {
+    canInstall: event != null && !installed,
+    installed,
+    install: async () => installStore?.install() ?? "unavailable",
   }
-
-  return { canInstall: deferred != null && !installed, installed, install }
 }
 
 export function useOnlineStatus(): boolean {

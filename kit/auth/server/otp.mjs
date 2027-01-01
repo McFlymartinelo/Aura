@@ -8,6 +8,8 @@ import { normalizeEmail } from "./validate.mjs"
  * - stocké hashé en HMAC-SHA256 avec le secret de l'app (un dump SQL ne suffit
  *   pas à rejouer un code) ;
  * - un seul code actif par (email, purpose) ;
+ * - chaque essai est compté avant la comparaison, en une seule requête : des
+ *   demandes simultanées ne dépassent pas la limite ;
  * - expiration, nombre de tentatives et cooldown de renvoi configurables.
  */
 
@@ -107,8 +109,17 @@ export function createOtpStore({ db, config, secret }) {
     return waitMs > 0 ? { ok: false, waitMs } : { ok: true }
   }
 
-  async function remove(id) {
-    await db.run("DELETE FROM aura_email_otps WHERE id = ?", [id])
+  /** Vrai si la requête a modifié une ligne : c'est elle qui tranche entre deux demandes. */
+  async function changed(sql, params) {
+    const result = await db.run(sql, params)
+    if (result?.changes == null) {
+      throw new Error("Aura Auth : db.run() doit renvoyer { changes }")
+    }
+    return Number(result.changes) === 1
+  }
+
+  function remove(id) {
+    return changed("DELETE FROM aura_email_otps WHERE id = ?", [id])
   }
 
   async function verify({ userId = null, email, purpose, code }) {
@@ -139,8 +150,11 @@ export function createOtpStore({ db, config, secret }) {
       }
     }
 
-    const attempts = Number(row.attempts) || 0
-    if (attempts >= config.otpMaxAttempts) {
+    const claimed = await changed(
+      "UPDATE aura_email_otps SET attempts = attempts + 1 WHERE id = ? AND attempts < ?",
+      [row.id, config.otpMaxAttempts],
+    )
+    if (!claimed) {
       await remove(row.id)
       return {
         ok: false,
@@ -157,8 +171,7 @@ export function createOtpStore({ db, config, secret }) {
       timingSafeEqual(expected, provided)
 
     if (!match) {
-      const next = attempts + 1
-      if (next >= config.otpMaxAttempts) {
+      if ((Number(row.attempts) || 0) + 1 >= config.otpMaxAttempts) {
         await remove(row.id)
         return {
           ok: false,
@@ -166,14 +179,17 @@ export function createOtpStore({ db, config, secret }) {
           error: "Trop de tentatives — renvoie un nouveau code",
         }
       }
-      await db.run("UPDATE aura_email_otps SET attempts = ? WHERE id = ?", [
-        next,
-        row.id,
-      ])
       return { ok: false, code: "otp_invalid", error: "Code incorrect" }
     }
 
-    await remove(row.id)
+    // Un code ne sert qu'une fois : seule la demande qui le supprime est acceptée.
+    if (!(await remove(row.id))) {
+      return {
+        ok: false,
+        code: "otp_missing",
+        error: "Aucun code en cours — demande-en un nouveau",
+      }
+    }
     return { ok: true, row }
   }
 

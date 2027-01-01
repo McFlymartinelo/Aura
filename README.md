@@ -140,7 +140,12 @@ node cli/aura.mjs theme 265 --name violet
 | `Button`, `IconButton` | 5 variantes, 3 tailles, loading |
 | `Field` (`Input`, `Select`, `Textarea`) | labels, hints, erreurs, a11y |
 | `Switch`, `Segmented`, `Chip`, `Badge` | contrôles |
-| `Sheet` | bottom sheet avec piège de focus |
+| `Sheet` | bottom sheet avec piège de focus, fermé par le Retour du téléphone |
+| `FormSheet` | formulaire dans un `Sheet` : envoi, erreur, chargement, suppression |
+| `Check`, `CheckRow` | case à cocher ronde, ligne à cocher |
+| `Stepper` | nombre réglable avec − / + ou au clavier |
+| `Page` | titre, retour et action d'un écran ; gère le focus |
+| `LoadingCard`, `ErrorCard`, `ActionError` | chargement, échec avec « Réessayer », erreur d'action |
 | `Stat`, `ListRow`, `Avatar` | données et listes |
 | `Skeleton`, `EmptyState` | chargement et vide |
 | `PwaInstallCard` | installation PWA |
@@ -148,6 +153,9 @@ node cli/aura.mjs theme 265 --name violet
 | `AuthScreen`, `AuthProvider`, `useAuth` | module auth (opt-in) : inscription, OTP, session |
 | `NotifyProvider`, `useNotify` | module notify : styles instrument / bandeau / carte |
 | `PushCard`, `usePush` | module notify : réglages push + diagnostic iOS / HTTPS |
+| `useBackLayer` | le Retour du téléphone ferme un écran au lieu de quitter l'app |
+| `usePolling`, `useWakeLock` | relecture régulière en pause si l'app est cachée, écran allumé |
+| `useDevice`, `useMediaQuery` | téléphone / tablette / ordinateur, requête média |
 | `motion.ts` | presets Motion + View Transitions |
 | `pwa.ts` | install, online, app badge, service worker |
 
@@ -223,6 +231,34 @@ Une seule par écran. Elle porte le chiffre le plus important, pas un slogan.
 </Sheet>
 ```
 
+Un formulaire complet tient dans `FormSheet`. `onSubmit` renvoie `true` pour
+fermer, un texte pour l'afficher comme erreur, `false` si l'échec est déjà
+signalé ailleurs :
+
+```tsx
+<FormSheet
+  open={open}
+  onClose={close}
+  title="Nouvelle tâche"
+  onSubmit={async () => (await save(name)) ? true : "Ce nom existe déjà."}
+>
+  <Input label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
+</FormSheet>
+```
+
+Le serveur valide toujours les données de son côté.
+
+**Retour du téléphone** : `Sheet` et `FormSheet` le gèrent déjà
+(`closeOnBack={false}` pour s'en passer). Pour un onglet ou une fiche affichés
+sans changer d'adresse :
+
+```tsx
+useBackLayer(tab !== "home", () => setTab("home"), BACK_LEVEL.tab)
+useBackLayer(item !== null, () => setItem(null), BACK_LEVEL.detail)
+```
+
+Un écran qui a sa propre adresse n'en a pas besoin : le routeur s'en charge.
+
 ---
 
 ## PWA
@@ -257,7 +293,7 @@ node cli/aura.mjs init --dir <projet> --stack vite --auth
 ```
 
 - **Serveur** : zéro dépendance. `crypto.scrypt`, tokens HMAC, `node:sqlite`,
-  mailer pluggable (Resend fourni, ou ta propre fonction). Adaptateurs
+  mailer pluggable (Resend et Brevo fournis, ou ta propre fonction). Adaptateurs
   **Express**, **Web standard** (Next, Hono, Bun, Workers) et **node:http**.
 - **Écrans** : `AuthScreen` + `AuthProvider` + `useAuth`, dans le style Aura.
 - **Sécurité** : cookie `httpOnly` par défaut, révocation des sessions au
@@ -341,7 +377,7 @@ Règle : **une** animation principale par écran. Le reste doit être silencieux
 
 - Cibles tactiles ≥ 44 px (`--aura-tap`).
 - Focus visible global, jamais supprimé.
-- `Sheet` : rôle dialog, focus trap, Échap, restitution du focus.
+- `Sheet` : rôle dialog, focus trap, Échap, Retour, restitution du focus.
 - Contraste : `--aura-accent-strong` pour le texte, `--aura-accent-solid` pour
   les fonds de bouton.
 - Formulaires : label lié, `aria-invalid`, `aria-describedby`.

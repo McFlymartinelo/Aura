@@ -149,7 +149,8 @@ Workbox l'ajoute de lui-même en mode `prompt`. Avec Serwist, mettre
 
 ## Installation
 
-- Chrome/Edge/Android : `beforeinstallprompt` + `PwaInstallCard`.
+- Chrome/Edge/Android : `beforeinstallprompt` + `PwaInstallCard`. La proposition
+  est gardée dès l'import d'Aura : la carte peut s'afficher plus tard.
 - iOS : pas d'API ; afficher « Partager → Sur l'écran d'accueil ».
 - Vérifier `start_url` en mode avion après installation.
 

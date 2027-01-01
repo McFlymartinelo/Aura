@@ -311,6 +311,15 @@ a {
   background: var(--aura-bg);
 }
 
+/* Sur téléphone aussi, seul `Screen` défile : les barres restent à l'écran. Sans
+   `Screen` directement dans le cadre, c'est la page entière qui défile. */
+@media (max-width: 639.98px) {
+  .aura-frame:has(> .aura-screen) {
+    height: 100dvh;
+    min-height: 0;
+  }
+}
+
 @media (min-width: 640px) {
   .aura-frame {
     min-height: calc(100dvh - 32px);
@@ -338,6 +347,31 @@ a {
 
 .aura-content {
   padding: var(--aura-space-4) var(--aura-space-4) var(--aura-space-6);
+}
+
+.aura-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--aura-space-4);
+}
+
+.aura-page__head {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-2);
+}
+
+.aura-page__titles {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--aura-space-1);
+  overflow-wrap: anywhere;
+}
+
+/* Le titre reçoit le focus par script, pas au clavier. */
+.aura-page__titles > h1:focus {
+  outline: none;
 }
 
 .aura-stack {
@@ -520,6 +554,18 @@ a {
   mix-blend-mode: overlay;
 }
 
+/* La carte héro est toujours sombre : les classes de texte génériques y
+   garderaient sinon l'encre du thème clair. */
+.aura-card--hero
+  :is(.aura-small, .aura-body, .aura-eyebrow, .aura-muted, .aura-hint, .aura-hero__meta) {
+  color: inherit;
+  opacity: 0.82;
+}
+
+.aura-card--hero :is(.aura-h1, .aura-h2, .aura-h3) {
+  color: inherit;
+}
+
 .aura-hero__eyebrow {
   font-size: 10.5px;
   font-weight: 700;
@@ -664,7 +710,7 @@ a {
 }
 
 .aura-btn--sm {
-  min-height: 40px;
+  min-height: var(--aura-tap);
   padding-inline: 14px;
   font-size: 13px;
 }
@@ -771,6 +817,8 @@ a {
 
 .aura-field {
   display: grid;
+  /* La largeur native d'un champ date élargirait sinon la colonne. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -784,6 +832,7 @@ a {
 
 .aura-input {
   width: 100%;
+  min-width: 0;
   min-height: 52px;
   padding: 0 14px;
   border: 1px solid var(--aura-line);
@@ -813,6 +862,11 @@ a {
   background: var(--aura-surface-2);
   color: var(--aura-ink-3);
   cursor: not-allowed;
+}
+
+.aura-input:is([type="date"], [type="time"], [type="datetime-local"]) {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 textarea.aura-input {
@@ -1265,13 +1319,17 @@ button.aura-update__text .aura-update__sub {
 }
 
 .aura-row__body {
+  display: grid;
   min-width: 0;
   flex: 1;
+  gap: 2px;
 }
 
 .aura-row__title {
+  display: block;
   overflow: hidden;
   font-size: 15px;
+  line-height: 1.35;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
@@ -1279,19 +1337,30 @@ button.aura-update__text .aura-update__sub {
 }
 
 .aura-row__sub {
+  display: block;
   overflow: hidden;
   font-size: var(--aura-text-xs);
+  line-height: 1.4;
   color: var(--aura-ink-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .aura-row__meta {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  text-align: right;
   font-size: var(--aura-text-xs);
   font-weight: 550;
   color: var(--aura-ink-3);
   font-variant-numeric: tabular-nums;
+}
+
+.aura-row__trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
 }
 
 .aura-chip,
@@ -1307,8 +1376,10 @@ button.aura-update__text .aura-update__sub {
 }
 
 .aura-chip {
-  min-height: 30px;
-  padding: 0 12px;
+  min-width: var(--aura-tap);
+  min-height: var(--aura-tap);
+  justify-content: center;
+  padding: 0 14px;
   border: 1px solid var(--aura-line);
   background: var(--aura-surface);
   color: var(--aura-ink-2);
@@ -1380,6 +1451,13 @@ button.aura-update__text .aura-update__sub {
     border-color var(--aura-dur-2) var(--aura-ease-out);
 }
 
+/* L'interrupteur mesure 30 px : sa zone tactile est agrandie autour de lui. */
+.aura-switch::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
 .aura-switch[aria-checked="true"] {
   border-color: transparent;
   background: var(--aura-accent-solid);
@@ -1414,7 +1492,7 @@ button.aura-update__text .aura-update__sub {
 
 .aura-seg__item {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--aura-tap);
   padding: 0 12px;
   border: 0;
   border-radius: var(--aura-r-full);
@@ -1432,6 +1510,153 @@ button.aura-update__text .aura-update__sub {
   background: var(--aura-surface);
   color: var(--aura-ink);
   box-shadow: var(--aura-shadow-1);
+}
+
+.aura-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--aura-tap);
+  height: var(--aura-tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.aura-check__box {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--aura-ink-3);
+  border-radius: var(--aura-r-full);
+  color: var(--aura-ink-2);
+  font-size: var(--aura-text-xs);
+  font-weight: 650;
+  line-height: 1;
+  transition: background-color var(--aura-dur-1) var(--aura-ease-out);
+}
+
+.aura-check[aria-checked="true"] .aura-check__box {
+  border-color: var(--aura-accent-solid);
+  background: var(--aura-accent-solid);
+  color: var(--aura-on-accent);
+}
+
+.aura-check-row {
+  display: flex;
+  align-items: center;
+}
+
+/* La case s'aligne sur le texte voisin, pas sur sa zone tactile. */
+.aura-check-row .aura-check {
+  margin-left: -10px;
+}
+
+.aura-check-row__text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aura-space-3);
+  min-width: 0;
+  min-height: var(--aura-tap);
+  padding: var(--aura-space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--aura-text-body);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.aura-check-row__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aura-check-row__meta {
+  flex: none;
+  color: var(--aura-ink-2);
+  font-size: var(--aura-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-check-row--done .aura-check-row__title {
+  color: var(--aura-ink-3);
+  text-decoration: line-through;
+}
+
+.aura-stepper {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 4px;
+  border: 1px solid var(--aura-line);
+  border-radius: var(--aura-r-md);
+  background: var(--aura-surface);
+}
+
+.aura-stepper:focus-within {
+  border-color: var(--aura-accent);
+}
+
+.aura-stepper .aura-iconbtn {
+  flex: none;
+  color: var(--aura-ink);
+}
+
+.aura-stepper .aura-iconbtn:disabled {
+  opacity: 0.35;
+}
+
+.aura-stepper__value {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  align-content: center;
+  text-align: center;
+}
+
+.aura-stepper__value input {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--aura-ink);
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.aura-stepper__value span {
+  color: var(--aura-ink-2);
+  font-size: var(--aura-text-xs);
+  line-height: 1;
+}
+
+.aura-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--aura-space-4);
+}
+
+.aura-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-space-2);
+}
+
+.aura-form__actions > .aura-btn {
+  flex: 1 1 auto;
+}
+
+.aura-form__actions > .aura-form__remove {
+  color: var(--aura-danger);
 }
 
 /* ---------------------------------------------------------------------------

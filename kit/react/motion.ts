@@ -82,7 +82,10 @@ export function useReducedMotion(): boolean {
 }
 
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> }
+  startViewTransition?: (update: () => void) => {
+    ready?: Promise<void>
+    finished: Promise<void>
+  }
 }
 
 /**
@@ -100,5 +103,9 @@ export function withViewTransition(update: () => void): void {
     update()
     return
   }
-  doc.startViewTransition(update)
+  const transition = doc.startViewTransition(update)
+  // Une transition interrompue (navigation rapide, onglet en arrière-plan)
+  // rejette ses promesses : on les absorbe pour éviter une erreur console.
+  transition.ready?.catch(() => undefined)
+  transition.finished.catch(() => undefined)
 }

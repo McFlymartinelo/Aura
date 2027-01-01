@@ -35,7 +35,7 @@ function setup() {
 }
 
 const subscription = {
-  endpoint: "https://push.example.com/abc",
+  endpoint: "https://fcm.googleapis.com/fcm/send/abc",
   keys: { p256dh: "p256dh-value", auth: "auth-value" },
 }
 
@@ -43,11 +43,11 @@ test("abonnement : upsert et suppression", async () => {
   const { push, db } = setup()
 
   await push.subscribe(1, subscription)
-  await push.subscribe(1, { ...subscription, keys: { p256dh: "new", auth: "new" } })
+  await push.subscribe(1, { ...subscription, keys: { p256dh: "new-p256dh-value", auth: "new-auth-value" } })
 
   const rows = await push.subscriptions(1)
   assert.equal(rows.length, 1)
-  assert.equal(rows[0].p256dh, "new")
+  assert.equal(rows[0].p256dh, "new-p256dh-value")
 
   await push.unsubscribe(1, subscription.endpoint)
   assert.equal((await push.subscriptions(1)).length, 0)
@@ -86,7 +86,7 @@ test("calendrier : remplacement, déduplication et envoi", async () => {
 
 test("push : abonnement expiré supprimé après un 410", async () => {
   const { push } = setup()
-  await push.subscribe(1, { ...subscription, endpoint: "https://push.example.com/gone" })
+  await push.subscribe(1, { ...subscription, endpoint: "https://fcm.googleapis.com/gone" })
 
   const result = await push.sendToUser(1, { title: "Test", body: "Test" })
   assert.equal(result.sent, 0)

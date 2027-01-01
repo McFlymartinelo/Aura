@@ -15,7 +15,12 @@ import { createWebAuthHandler } from "./web.mjs"
 export function createNodeAuthHandler(auth, options = {}) {
   const basePath = (options.basePath ?? "/api/auth").replace(/\/+$/, "")
   const maxBody = options.maxBody ?? 1024 * 1024
-  const web = createWebAuthHandler(auth, { basePath })
+  const web = createWebAuthHandler(auth, {
+    basePath,
+    maxBody: Math.min(maxBody, 1024 * 1024),
+    trustProxy: options.trustProxy,
+    clientIp: options.clientIp,
+  })
 
   async function readBody(req) {
     const chunks = []
@@ -60,6 +65,9 @@ export function createNodeAuthHandler(auth, options = {}) {
       headers,
       body,
     })
+    // Propriété non standard, interne au processus : le handler Web l'utilise
+    // comme IP de confiance. Aucun en-tête client ne peut l'usurper.
+    request.auraRemoteAddr = req.socket?.remoteAddress
 
     let response
     try {

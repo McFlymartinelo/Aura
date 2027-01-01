@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-accent="teal">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aura — maquette nouvelle version</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Inter+Tight:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../kit/aura.css" />
+    <style>
+      /* ---------- Présentation (hors kit) ---------- */
+      body.board { padding: 32px 24px 64px; background: var(--aura-canvas); }
+      .board-in { max-width: 1200px; margin: 0 auto; }
+      .board h1 { font-family: var(--aura-font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+      .board h2 { font-family: var(--aura-font-display); font-size: 20px; font-weight: 680; letter-spacing: -0.02em; }
+      .board-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 12px 0 24px; padding: 12px 0; background: var(--aura-canvas); }
+      .board-bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
+      .board-bar legend { float: left; margin-right: 6px; font-size: 13px; font-weight: 600; color: var(--aura-ink-2); }
+      .board-bar .aura-chip { min-height: 44px; padding-inline: 14px; }
+      .board-bar :focus-visible { outline: 2px solid var(--aura-accent-solid); outline-offset: 2px; }
+      .board-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 375px)); justify-content: space-between; gap: 32px 20px; }
+      .board-note { min-height: 46px; margin: 4px 0 14px; font-size: 14px; color: var(--aura-ink-2); }
+      .board iframe { display: block; width: 100%; border: 0; }
+      .board-grid iframe { height: 700px; border-radius: 34px; }
+      .board-pc { margin-top: 44px; }
+      .board-pc iframe { height: 720px; border-radius: 16px; }
+      @media (max-width: 1060px) {
+        .board-grid { grid-template-columns: minmax(0, 375px); justify-content: center; }
+        .board-note { min-height: 0; }
+      }
+
+      /* ---------- Composant proposé : .aura-update ---------- */
+      /* Dans le flux, juste au-dessus de BottomTabs : elle ne recouvre rien. */
+      .aura-update {
+        position: relative;
+        z-index: 41;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        margin: 8px 12px 4px;
+        padding: 7px 5px 7px 16px;
+        border: 1px solid var(--aura-line);
+        border-radius: var(--aura-r-lg);
+        background: var(--aura-surface);
+        color: var(--aura-ink);
+        box-shadow: var(--aura-shadow-1);
+        animation: aura-update-in var(--aura-dur-3) var(--aura-ease-out) both;
+      }
+      .aura-update__text {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        line-height: 1.3;
+        text-align: left;
+      }
+      .aura-update__title { font-size: 14.5px; font-weight: 680; }
+      .aura-update__sub { font-size: 13px; color: var(--aura-ink-2); }
+      button.aura-update__text .aura-update__sub {
+        color: var(--aura-accent-strong);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .aura-update .aura-btn { min-height: 44px; box-shadow: none; }
+      .aura-update :focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+      /* Variante « encre » : le thème opposé, pour se détacher du contenu. */
+      .aura-update--ink { border-color: transparent; background: var(--aura-ink); color: var(--aura-bg); }
+      .aura-update--ink .aura-update__sub,
+      .aura-update--ink button.aura-update__text .aura-update__sub,
+      .aura-update--ink .aura-iconbtn { color: inherit; }
+      .aura-update--ink .aura-update__sub { opacity: 0.86; }
+      .aura-update--ink .aura-iconbtn:hover { background: color-mix(in oklab, var(--aura-bg) 14%, transparent); }
+      @keyframes aura-update-in { from { opacity: 0; transform: translateY(12px); } }
+
+      .aura-news { margin: 0; padding: 0; list-style: none; }
+      .aura-news li { padding: 12px 0; font-size: 14px; line-height: 1.45; color: var(--aura-ink-2); }
+      .aura-news li:first-child { padding-top: 0; }
+      .aura-news li + li { border-top: 1px solid var(--aura-line); }
+      .aura-news strong { display: block; font-size: 15px; font-weight: 650; color: var(--aura-ink); }
+
+      /* ---------- App fictive ---------- */
+      .splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--aura-bg); font-family: var(--aura-font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+      html:has(body:not(.board)), .aura-screen { scrollbar-width: none; }
+      body:not(.board) .aura-frame { height: 100dvh; }
+      @media (min-width: 640px) { body:not(.board) .aura-frame { height: calc(100dvh - 32px); } }
+    </style>
+  </head>
+  <body class="board">
+    <div class="board-in">
+      <h1>Nouvelle version dans Aura</h1>
+      <div class="board-bar">
+        <fieldset data-set="state">
+          <legend>Situation</legend>
+          <button type="button" class="aura-chip" value="update" aria-pressed="true">Version à charger</button>
+          <button type="button" class="aura-chip" value="plain" aria-pressed="false">Sans nouveautés</button>
+          <button type="button" class="aura-chip" value="news" aria-pressed="false">Déjà chargée</button>
+        </fieldset>
+        <fieldset data-set="accent">
+          <legend>Accent</legend>
+          <button type="button" class="aura-chip" value="teal" aria-pressed="true">Teal</button>
+          <button type="button" class="aura-chip" value="terracotta" aria-pressed="false">Terracotta</button>
+          <button type="button" class="aura-chip" value="indigo" aria-pressed="false">Indigo</button>
+          <button type="button" class="aura-chip" value="mono" aria-pressed="false">Mono</button>
+        </fieldset>
+        <fieldset data-set="theme">
+          <legend>Thème</legend>
+          <button type="button" class="aura-chip" value="light" aria-pressed="true">Clair</button>
+          <button type="button" class="aura-chip" value="dark" aria-pressed="false">Sombre</button>
+        </fieldset>
+      </div>
+      <div class="board-grid">
+        <section>
+          <h2>1. Claire</h2>
+          <p class="board-note">Une surface Aura, seul le bouton porte l'accent. Discrète.</p>
+          <iframe src="app-update.html?vue=soft" title="Proposition 1, barre claire"></iframe>
+        </section>
+        <section>
+          <h2>2. Encre</h2>
+          <p class="board-note">Inversée par rapport au thème. Plus visible, comme sur Matchday.</p>
+          <iframe src="app-update.html?vue=ink" title="Proposition 2, barre encre"></iframe>
+        </section>
+        <section>
+          <h2>Les nouveautés</h2>
+          <p class="board-note">La feuille ouverte par « Voir les nouveautés », la même dans les deux cas.</p>
+          <iframe src="app-update.html?vue=soft&amp;feuille=1" title="Feuille des nouveautés"></iframe>
+        </section>
+      </div>
+      <section class="board-pc">
+        <h2>Sur ordinateur</h2>
+        <p class="board-note">La barre reste dans le cadre de l'app.</p>
+        <iframe src="app-update.html?vue=ink" title="Barre encre sur ordinateur"></iframe>
+      </section>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(location.search)
+      const vue = params.get("vue")
+      const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+      const X = svg('<path d="M18 6 6 18M6 6l12 12"/>', 18)
+
+      // App et chiffres fictifs.
+      const tabs = [
+        ["Accueil", '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
+        ["Trajets", '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>'],
+        ["Entretien", '<path d="M14 7a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z"/>'],
+        ["Réglages", '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],
+      ]
+      const rows = [
+        ["Plein d'essence", "Hier", "62,40 €"],
+        ["Péage", "Mardi", "18,70 €"],
+        ["Lavage", "Dimanche", "9,00 €"],
+        ["Révision", "12 décembre", "214,00 €"],
+        ["Parking", "9 décembre", "6,50 €"],
+      ]
+      const news = [
+        ["Trajets récurrents", "Un trajet fréquent s'ajoute en un geste."],
+        ["Rappels d'entretien", "Une alerte arrive avant chaque échéance."],
+        ["Export", "L'historique se télécharge en CSV."],
+      ]
+      let state = "update"
+      let run = 0
+
+      function barHtml() {
+        if (!state) return ""
+        const ink = vue === "ink" ? " aura-update--ink" : ""
+        if (state === "done") {
+          return `<div class="aura-update${ink}" role="status"><div class="aura-update__text"><span class="aura-update__title">Application à jour</span></div></div>`
+        }
+        const title = `<span class="aura-update__title">${state === "news" ? "Il y a du nouveau" : "Nouvelle version"}</span>`
+        const text = state === "plain"
+          ? `<div class="aura-update__text">${title}<span class="aura-update__sub">Prête à charger</span></div>`
+          : `<button type="button" class="aura-update__text" data-see>${title}<span class="aura-update__sub">Voir les nouveautés</span></button>`
+        const go = state === "news" ? "" : '<button type="button" class="aura-btn aura-btn--primary aura-btn--sm" data-go>Recharger</button>'
+        return `<div class="aura-update${ink}" role="status">${text}${go}<button type="button" class="aura-iconbtn" data-later aria-label="${state === "news" ? "Fermer" : "Plus tard"}">${X}</button></div>`
+      }
+
+      function draw() {
+        document.body.innerHTML = `<div class="aura-app"><div class="aura-frame">
+          <header class="aura-appbar"><div class="aura-appbar__title">Carnet de bord</div></header>
+          <main class="aura-screen"><div class="aura-content aura-stack">
+            <section class="aura-card aura-card--hero"><p class="aura-hero__value">310,60 €</p><p class="aura-hero__meta" style="margin-top:8px">Dépensés en décembre, pour 1 240 km</p></section>
+            <section class="aura-card"><div class="aura-list">${rows.map(([t, s, m]) => `<div class="aura-row"><div class="aura-row__body"><div class="aura-row__title">${t}</div><div class="aura-row__sub">${s}</div></div><div class="aura-row__meta aura-num">${m}</div></div>`).join("")}</div></section>
+          </div></main>
+          <div data-slot style="display:contents">${barHtml()}</div>
+          <nav class="aura-tabbar aura-tabbar--capsule" aria-label="Navigation principale"><div class="aura-tabbar__inner">
+            <span class="aura-tabbar__pill" style="--aura-tab-index:0;--aura-tab-count:4"></span>
+            ${tabs.map(([l, d], i) => `<div class="aura-tab"${i ? "" : ' style="color:var(--aura-accent-strong)"'}><span class="aura-tab__icon">${svg(d, 22)}</span><span class="aura-tab__label">${l}</span></div>`).join("")}
+          </div></nav></div></div>`
+      }
+
+      function setState(next) {
+        state = next
+        const slot = document.querySelector("[data-slot]")
+        if (slot) slot.innerHTML = barHtml()
+      }
+
+      function openSheet() {
+        const update = state !== "news"
+        document.body.insertAdjacentHTML("beforeend", `<div class="aura-scrim"><div class="aura-sheet" role="dialog" aria-modal="true" aria-labelledby="news-title">
+          <div class="aura-sheet__handle" aria-hidden="true"></div>
+          <div class="aura-sheet__header"><h2 class="aura-sheet__title" id="news-title" style="flex:1;align-self:center">Quoi de neuf</h2><button type="button" class="aura-iconbtn" data-close aria-label="Fermer">${X}</button></div>
+          <div class="aura-sheet__body"><ul class="aura-news">${news.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join("")}</ul></div>
+          <div class="aura-sheet__footer"><button type="button" class="aura-btn aura-btn--primary aura-btn--block" ${update ? "data-go" : "data-close"}>${update ? "Recharger" : "Compris"}</button></div>
+        </div></div>`)
+      }
+
+      function closeSheet() {
+        document.querySelector(".aura-scrim")?.remove()
+        if (state === "news") setState(null)
+      }
+
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+      async function reload(btn) {
+        const mine = ++run
+        btn.disabled = true
+        btn.textContent = "Chargement…"
+        await wait(600)
+        if (mine !== run) return
+        document.body.innerHTML = '<div class="splash">Carnet de bord</div>'
+        await wait(800)
+        if (mine !== run) return
+        state = "done"
+        draw()
+        await wait(2800)
+        if (mine === run) setState(null)
+      }
+
+      function startApp() {
+        document.body.className = ""
+        draw()
+        if (params.has("feuille")) openSheet()
+        document.addEventListener("click", ({ target }) => {
+          const go = target.closest("[data-go]")
+          if (go) reload(go)
+          else if (target.closest("[data-see]")) openSheet()
+          else if (target.closest("[data-close]") || target.matches(".aura-scrim")) closeSheet()
+          else if (target.closest("[data-later]")) setState(null)
+        })
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet() })
+        addEventListener("message", (event) => {
+          // En file://, l'origine vaut "null" : seule la page parente est vérifiée.
+          const sameOrigin = event.origin === location.origin || location.protocol === "file:"
+          if (!sameOrigin || event.source !== parent) return
+          const { data } = event
+          if (data?.theme) document.documentElement.dataset.theme = data.theme
+          if (data?.accent) document.documentElement.dataset.accent = data.accent
+          if (data?.state) {
+            run++
+            state = data.state
+            draw()
+            if (params.has("feuille") && state !== "plain") openSheet()
+          }
+        })
+      }
+
+      function startBoard() {
+        document.querySelector(".board-bar").addEventListener("click", ({ target }) => {
+          const btn = target.closest("button")
+          if (!btn) return
+          const set = btn.closest("fieldset")
+          set.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === btn))
+          const key = set.dataset.set
+          if (key !== "state") document.documentElement.dataset[key] = btn.value
+          document.querySelectorAll("iframe").forEach((f) => f.contentWindow.postMessage({ [key]: btn.value }, "*"))
+        })
+      }
+
+      if (vue) startApp()
+      else startBoard()
+    </script>
+  </body>
+</html>

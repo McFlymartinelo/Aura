@@ -78,12 +78,19 @@ export function createOtpStore({ db, config, secret }) {
 
   async function latest({ userId = null, email, purpose }) {
     const byUser = Boolean(userId)
-    const row = await db.get(
-      `SELECT * FROM aura_email_otps
-       WHERE ${byUser ? "user_id = ?" : "email = ?"} AND purpose = ?
-       ORDER BY id DESC LIMIT 1`,
-      [byUser ? userId : normalizeEmail(email), purpose],
-    )
+    const row = byUser
+      ? await db.get(
+          `SELECT * FROM aura_email_otps
+           WHERE user_id = ? AND purpose = ?
+           ORDER BY id DESC LIMIT 1`,
+          [userId, purpose],
+        )
+      : await db.get(
+          `SELECT * FROM aura_email_otps
+           WHERE email = ? AND purpose = ?
+           ORDER BY id DESC LIMIT 1`,
+          [normalizeEmail(email), purpose],
+        )
     return row ?? null
   }
 
@@ -106,6 +113,13 @@ export function createOtpStore({ db, config, secret }) {
 
   async function verify({ userId = null, email, purpose, code }) {
     assertPurpose(purpose)
+
+    const candidate = String(code ?? "").trim()
+    if (!/^\d{6}$/.test(candidate)) {
+      // Défense en profondeur : même si un appelant oublie la validation,
+      // l'OTP ne peut être qu'un code à 6 chiffres.
+      return { ok: false, code: "otp_invalid", error: "Code incorrect" }
+    }
 
     const row = await latest({ userId, email, purpose })
     if (!row) {
@@ -136,7 +150,7 @@ export function createOtpStore({ db, config, secret }) {
     }
 
     const expected = Buffer.from(String(row.code_hash), "hex")
-    const provided = Buffer.from(hash(code), "hex")
+    const provided = Buffer.from(hash(candidate), "hex")
     const match =
       expected.length === provided.length &&
       expected.length > 0 &&

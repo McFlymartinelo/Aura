@@ -5,11 +5,32 @@ export interface SkeletonProps {
   lines?: number
   /** Dernière ligne plus courte, comme un paragraphe. */
   shortLast?: boolean
+  height?: number | string
+  width?: number | string
 }
 
-export function Skeleton({ className, lines, shortLast = true }: SkeletonProps) {
+function sizeStyle(height?: number | string, width?: number | string) {
+  return {
+    ...(height !== undefined
+      ? { height: typeof height === "number" ? `${height}px` : height }
+      : {}),
+    ...(width !== undefined
+      ? { width: typeof width === "number" ? `${width}px` : width }
+      : {}),
+  }
+}
+
+export function Skeleton({
+  className,
+  lines,
+  shortLast = true,
+  height,
+  width,
+}: SkeletonProps) {
+  const style = sizeStyle(height, width)
+
   if (!lines || lines < 2) {
-    return <div className={cn("aura-skeleton", className)} aria-hidden />
+    return <div className={cn("aura-skeleton", className)} style={style} aria-hidden />
   }
 
   return (
@@ -22,6 +43,7 @@ export function Skeleton({ className, lines, shortLast = true }: SkeletonProps) 
             shortLast && index === lines - 1 && "aura-skeleton--short",
             className,
           )}
+          style={style}
         />
       ))}
     </div>

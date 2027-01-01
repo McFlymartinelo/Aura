@@ -5,6 +5,8 @@
 import { VitePWA } from "vite-plugin-pwa"
 
 export const auraPwa = VitePWA({
+  // Avec AppUpdateBar : mettre "prompt" (voir pwa/README.md, « Annoncer une
+  // nouvelle version »).
   registerType: "autoUpdate",
   injectRegister: false,
   includeAssets: [

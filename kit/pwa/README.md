@@ -84,6 +84,68 @@ main**. Trois règles :
 > tourne pas et la mise à jour attend la prochaine ouverture. Après un
 > déploiement important, fermer l’app (glisser vers le haut) et la rouvrir.
 
+## Annoncer une nouvelle version
+
+Par défaut, l'app se recharge toute seule : un texte en cours de saisie peut
+être perdu. `AppUpdateBar` prévient à la place, et attend l'accord de
+l'utilisateur. Quatre étapes :
+
+1. **Laisser la nouvelle version attendre.** Dans `vite.config.ts` :
+
+   ```ts
+   VitePWA({ registerType: "prompt", injectRegister: false /* … */ })
+   ```
+
+   Retirer aussi `skipWaiting` et `clientsClaim` de `workbox` s'ils y sont.
+
+2. **Enregistrer le service worker sans rechargement automatique :**
+
+   ```ts
+   await registerServiceWorker("/sw.js", { autoReload: false })
+   ```
+
+3. **Placer la barre** dans `aura-frame`, juste au-dessus de `BottomTabs` :
+
+   ```tsx
+   <Screen tabbar>{/* … */}</Screen>
+   <AppUpdateBar beforeReload={saveDraft} />
+   <BottomTabs /* … */ />
+   ```
+
+   `beforeReload` est facultatif : la barre l'attend avant de recharger, et
+   renonce s'il renvoie `false` ou échoue.
+
+4. **Écrire les nouveautés** (facultatif) : copier `whats-new.json` dans
+   `public/`, puis ajouter un bloc **en haut** à chaque version, avec un `id`
+   jamais utilisé. Sans ce fichier, la barre propose seulement de recharger :
+   passer alors `newsUrl={null}` pour éviter une requête inutile.
+
+Ce que voit l'utilisateur :
+
+| Situation | Barre |
+|---|---|
+| Nouvelle version, app ouverte | « Nouvelle version », Voir les nouveautés, Recharger |
+| Version arrivée à la réouverture | « Il y a du nouveau », une seule fois |
+| Après « Recharger » | « Application à jour », 3 secondes |
+| Première visite | rien |
+
+Les textes se changent avec `labels`. Pour un affichage sur mesure, utiliser
+`useAppUpdate()` à la place de la barre, jamais les deux.
+
+**Service worker écrit à la main** : ne pas appeler `skipWaiting()` à
+l'installation, et ajouter :
+
+```js
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting()
+})
+```
+
+Workbox l'ajoute de lui-même en mode `prompt`. Avec Serwist, mettre
+`skipWaiting: false`.
+
+> Une app déjà en ligne en `autoUpdate` se recharge encore une fois toute seule
+> lors du passage à `prompt`. La barre sert à partir de la version suivante.
 
 ## Installation
 

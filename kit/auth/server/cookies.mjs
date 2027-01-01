@@ -22,6 +22,7 @@ function baseAttributes(options = {}) {
   if (options.domain) attributes.push(`Domain=${options.domain}`)
   attributes.push(`SameSite=${options.sameSite ?? "Lax"}`)
   if (options.secure) attributes.push("Secure")
+  attributes.push("Priority=High")
   return attributes
 }
 

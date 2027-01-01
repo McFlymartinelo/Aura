@@ -2,6 +2,8 @@
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CONTROL_RE = /[\u0000-\u001f\u007f]/
+const INVISIBLE_RE = /[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/
+const USERNAME_RE = /^[a-z0-9](?:[a-z0-9._-]{0,30}[a-z0-9])?$/
 
 export function normalizeEmail(value) {
   return String(value ?? "").trim().toLowerCase()
@@ -33,8 +35,20 @@ export function validateUsername(value) {
   if (raw.length < 2) return { error: "Pseudo trop court — 2 caractères minimum" }
   if (raw.length > 32) return { error: "Pseudo trop long — 32 caractères maximum" }
   if (raw.includes("@")) return { error: "Le pseudo ne peut pas contenir de @" }
-  if (CONTROL_RE.test(raw)) return { error: "Pseudo invalide" }
-  return { value: raw.toLowerCase(), display: raw }
+  if (CONTROL_RE.test(raw) || INVISIBLE_RE.test(raw)) {
+    return { error: "Pseudo invalide" }
+  }
+  // Charset volontairement strict : pas de <, >, guillemets, espaces ni
+  // caractères de contrôle. Un pseudo est affiché partout (UI, emails, logs) ;
+  // on ferme la porte au HTML/JS injecté plutôt que de compter sur l'échappement.
+  const normalized = raw.toLowerCase()
+  if (!USERNAME_RE.test(normalized)) {
+    return {
+      error:
+        "Pseudo invalide — lettres minuscules, chiffres, point, tiret et underscore uniquement",
+    }
+  }
+  return { value: normalized, display: raw }
 }
 
 export function validateDisplayName(value) {
@@ -46,7 +60,9 @@ export function validateDisplayName(value) {
   const name = value.trim()
   if (!name) return { value: null }
   if (name.length > 60) return { error: "Nom affiché trop long — 60 caractères maximum" }
-  if (CONTROL_RE.test(name)) return { error: "Nom affiché invalide" }
+  if (CONTROL_RE.test(name) || INVISIBLE_RE.test(name)) {
+    return { error: "Nom affiché invalide" }
+  }
   return { value: name }
 }
 

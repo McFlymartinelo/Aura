@@ -1,0 +1,12 @@
+#!/bin/sh
+# Hook Aura — bloque les secrets et motifs à risque avant le commit.
+# Installation : npm run hooks:install
+
+set -e
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node introuvable, scan sécurité ignoré." >&2
+  exit 0
+fi
+
+node scripts/security-check.mjs

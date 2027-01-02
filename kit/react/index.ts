@@ -22,6 +22,78 @@ export type { SheetProps } from "./Sheet"
 export { FormSheet } from "./FormSheet"
 export type { FormOutcome, FormSheetProps } from "./FormSheet"
 
+export { ConfirmSheet } from "./ConfirmSheet"
+export type { ConfirmSheetProps } from "./ConfirmSheet"
+
+export { SwipeRow } from "./SwipeRow"
+export type { SwipeAction, SwipeRowProps } from "./SwipeRow"
+
+export { UndoBar } from "./UndoBar"
+export type { UndoBarProps } from "./UndoBar"
+
+export { useUndo } from "./useUndo"
+export type { Undo } from "./useUndo"
+export type { UndoOptions, UndoRequest } from "./undo"
+
+export { SearchField, Highlight } from "./SearchField"
+export type { SearchFieldProps } from "./SearchField"
+
+export { FilterBar, FilterSheet } from "./FilterSheet"
+export type { FilterBarProps, FilterLabels, FilterSheetProps } from "./FilterSheet"
+
+export { useFilters } from "./useFilters"
+export type { FiltersOptions } from "./useFilters"
+export { matchesFilters, matchesQuery } from "./filters"
+export type { FilterGroup, FilterOption, FilterValues } from "./filters"
+
+export { BarChart, LineChart } from "./Chart"
+export type { ChartPoint, ChartProps } from "./Chart"
+
+export { Sparkline } from "./Sparkline"
+export type { SparklineProps } from "./Sparkline"
+
+export { MonthGrid } from "./MonthGrid"
+export type { MonthGridProps } from "./MonthGrid"
+export { formatDay, localDay, monthOf, rangeLength } from "./month"
+export type { DayRange } from "./month"
+
+export { DataList } from "./DataList"
+export type { DataColumn, DataListProps } from "./DataList"
+export type { SortDirection, SortValue } from "./sort"
+
+export { SplitView } from "./SplitView"
+export type { SplitViewProps } from "./SplitView"
+
+export { SideNav } from "./SideNav"
+export type { SideNavProps } from "./SideNav"
+
+export { AdaptiveShell } from "./AdaptiveShell"
+export type { AdaptiveShellProps } from "./AdaptiveShell"
+
+export { Tour } from "./Tour"
+export type { TourProps, TourStep } from "./Tour"
+
+export { useTour } from "./useTour"
+
+export { createOutbox } from "./outbox"
+export type {
+  Outbox,
+  OutboxItem,
+  OutboxOptions,
+  OutboxState,
+  SendResult,
+} from "./outbox"
+
+export { useOutbox } from "./useOutbox"
+
+export { SyncBar } from "./SyncBar"
+export type { SyncBarProps, SyncLabels } from "./SyncBar"
+
+export { ConflictSheet } from "./ConflictSheet"
+export type { ConflictSheetProps, ConflictVersion } from "./ConflictSheet"
+
+export { useElementWidth } from "./useElementWidth"
+
 export { Input, Select, Textarea } from "./Field"
 export type { InputProps, SelectProps, TextareaProps } from "./Field"
 
@@ -134,6 +206,10 @@ export {
   ChevronLeftIcon,
   ChevronRightIcon,
   MinusIcon,
+  MoreIcon,
+  OfflineIcon,
   PlusIcon,
+  SearchIcon,
+  SyncIcon,
   XIcon,
 } from "./icons"

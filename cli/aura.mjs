@@ -320,11 +320,26 @@ ${
 
 /** Blocs d'aura.css à reprendre quand le projet a une version plus ancienne. */
 const COMPONENT_STYLES = {
+  AdaptiveShell: [".aura-shell", ".aura-side"],
   AppUpdateBar: [".aura-update", ".aura-news"],
+  Chart: [".aura-chart", ".aura-table"],
   Check: [".aura-check"],
+  ConfirmSheet: [".aura-form"],
+  ConflictSheet: [".aura-choice"],
+  DataList: [".aura-data", ".aura-table"],
+  FilterSheet: [".aura-filters", ".aura-form"],
   FormSheet: [".aura-form"],
+  MonthGrid: [".aura-month", ".aura-day"],
   Page: [".aura-page"],
+  SearchField: [".aura-search", ".aura-mark"],
+  SideNav: [".aura-side"],
+  Sparkline: [".aura-chart", ".aura-spark"],
+  SplitView: [".aura-split"],
   Stepper: [".aura-stepper"],
+  SwipeRow: [".aura-swipe"],
+  SyncBar: [".aura-sync"],
+  Tour: [".aura-tour"],
+  UndoBar: [".aura-undo"],
 }
 
 /** `Button` → `Button.tsx`, `usePolling` → `usePolling.ts`. */

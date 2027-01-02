@@ -2,6 +2,16 @@
 
 ## Non publié
 
+- **Lignes et annulation** : `SwipeRow`, `UndoBar`, `useUndo`, `ConfirmSheet`.
+- **Hors connexion** : `createOutbox`, `useOutbox`, `SyncBar`, `ConflictSheet`. Le
+  serveur doit reconnaître un `id` déjà traité ; vider la file à la déconnexion.
+- **Recherche** : `SearchField`, `Highlight`, `FilterBar`, `FilterSheet`,
+  `useFilters`.
+- **Données** : `LineChart`, `BarChart`, `Sparkline`, `MonthGrid`, `DataList`.
+- **Grand écran** : `AdaptiveShell`, `SideNav`, `SplitView`. `aura-frame` ne change
+  pas.
+- **Première visite** : `Tour`, `useTour`.
+- `FormSheet` accepte `submitVariant` et `cancelLabel`.
 - **Nouvelle version** : `AppUpdateBar` annonce une mise à jour et ses
   nouveautés (`whats-new.json`), et ne recharge qu'à la demande. Hook
   `useAppUpdate` pour un affichage sur mesure, `beforeReload` pour enregistrer

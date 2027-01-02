@@ -316,6 +316,19 @@ sont optionnelles : le kit fournit `XIcon`, `ChevronRightIcon`,
 | `useBackLayer` | `active`, `onBack`, `level` (`BACK_LEVEL`) ; pour un écran sans adresse propre |
 | `usePolling` / `useWakeLock` | `run`, `delay`, `{ enabled }` / `active` |
 | `useDevice` / `useMediaQuery` | `phone` · `tablet` (≥ 600 × 450) · `desktop` (≥ 1280) / requête |
+| `SwipeRow` | `label`, `actions` (`id`, `label`, `onSelect`, `danger?`), enfant ; bouton « … » toujours présent |
+| `useUndo` / `UndoBar` | `{ delay, onError }` → `show({ message, undo, commit? })` / `undo` |
+| `ConfirmSheet` | `open`, `onClose`, `title`, enfant, `onConfirm`, `confirmLabel`, `danger` |
+| `SearchField` / `Highlight` | `label`, `value`, `onChange` / `text`, `query` |
+| `useFilters` / `FilterBar` / `FilterSheet` | `{ items, text, values, initial }` → `results`, `countFor`, `filters`… / `groups`, `value`, `onChange`, `countFor` |
+| `LineChart` / `BarChart` | `title`, `data` (`label`, `value` ou `null`, `name?`), `format`, `formatTick`, `height` ; fichier `Chart` |
+| `Sparkline` | `values` ; toujours à côté du chiffre écrit |
+| `MonthGrid` | `mode` (`day`, `range`), `value`, `onChange`, `min`, `max`, `values`, `thresholds`, `legend` ; jours « 2026-12-31 » |
+| `createOutbox` / `useOutbox` / `SyncBar` | `storageKey`, `send` (`done`, `retry`, `rejected`, `conflict`) ; `add`, `retry`, `discard`, `clear` / file / `onReview` |
+| `ConflictSheet` | `open`, `onClose`, `local`, `remote`, `onChoose` |
+| `AdaptiveShell` / `SideNav` | `items`, `value`, `onChange`, `title`, `notice` ; remplace `aura-app` + `aura-frame` |
+| `SplitView` / `DataList` | `detail`, `detailTitle`, `onClose` / `rows`, `rowKey`, `columns`, `row`, `onSelect`, `defaultSort` |
+| `Tour` / `useTour` | `steps` (`target`, `title`, `text`), `open`, `onClose` / `storageKey`, `ready` |
 | `Stat` | `label`, `value`, `hint`, `tone` |
 | `ListRow` | `icon`, `title`, `subtitle`, `meta`, `trailing`, `onClick` |
 | `Skeleton` | `lines`, `shortLast`, `height`, `width` |
@@ -971,12 +984,13 @@ Demander à ChatGPT de produire un prompt structuré avec :
   d'email ; rate limit en mémoire (mono-instance).
 - Notify : push iOS uniquement en PWA installée (16.4+) ; le calendrier doit
   être synchronisé par le client ; 2 actions Android / 0 iOS.
-- Pas encore de tableaux de données responsive ni de composants de graphiques.
+- Graphiques à une seule série ; pas de camembert ni de comparaison.
+- File hors connexion : le serveur doit reconnaître les envois répétés ; les
+  données lues hors connexion restent à gérer par l'app.
 - Pas de variante React Native / NativeWind.
 
-**Feuille de route** : thème « liquid glass » avancé, tableaux responsive,
-composants de graphes (sparkline, barres), générateur de captures pour le
-manifest, variante React Native / NativeWind.
+**Feuille de route** : thème « liquid glass » avancé, générateur de captures pour
+le manifest, variante React Native / NativeWind.
 
 ---
 

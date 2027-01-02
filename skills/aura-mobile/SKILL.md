@@ -79,6 +79,13 @@ Règles :
   téléphone le ferme au lieu de quitter l'app.
 - `Page`, `LoadingCard` et `ErrorCard` pour le titre, l'attente et l'échec ;
   `Stepper`, `Check` et `CheckRow` avant d'écrire un contrôle maison.
+- Suppression : `useUndo` + `UndoBar` ; `ConfirmSheet` seulement si c'est définitif.
+  `SwipeRow` pour les actions d'une ligne.
+- Liste longue : `SearchField` + `FilterBar` + `useFilters`. Chiffres : `LineChart`,
+  `BarChart`, `Sparkline`. Dates : `MonthGrid`.
+- Saisie sans réseau : `createOutbox` + `SyncBar`. Le serveur doit ignorer un `id`
+  déjà traité ; `clear()` à la déconnexion.
+- App utilisée sur ordinateur : `AdaptiveShell` + `SplitView` + `DataList`.
 - `usePolling` pour relire des données, pas un `setInterval`.
 - `withViewTransition` pour les changements d'écran.
 - Pas de couleur hexadécimale dans un écran.

@@ -19,6 +19,9 @@ function project(t, css = "") {
 const ADDED = [
   "Sheet", "FormSheet", "Check", "Stepper", "Page", "LoadingCard", "ErrorCard", "ActionError",
   "PwaInstallCard", "useBackLayer", "usePolling", "useWakeLock", "useMediaQuery", "useDevice",
+  "AdaptiveShell", "Chart", "ConfirmSheet", "ConflictSheet", "DataList", "FilterSheet", "MonthGrid",
+  "SearchField", "SideNav", "Sparkline", "SplitView", "SwipeRow", "SyncBar", "Tour", "UndoBar",
+  "useElementWidth", "useFilters", "useOutbox", "useTour", "useUndo", "outbox",
 ]
 
 it("chaque ajout s'installe seul avec les fichiers dont il dépend", (t) => {
@@ -43,7 +46,7 @@ it("chaque ajout s'installe seul avec les fichiers dont il dépend", (t) => {
 it("signale les styles absents, et seulement ceux-là", (t) => {
   assert.match(aura("add", "FormSheet", "--dir", project(t)), /\.aura-form/)
   const complete = project(t, readFileSync(path.resolve(import.meta.dirname, "../kit/aura.css"), "utf8"))
-  assert.doesNotMatch(aura("add", "FormSheet,Check,Stepper,Page", "--dir", complete), /Styles absents/)
+  assert.doesNotMatch(aura("add", ADDED.join(","), "--dir", complete), /Styles absents/)
 })
 
 it("liste les composants et les hooks, pas les fichiers internes", () => {

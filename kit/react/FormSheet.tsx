@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { ActionError } from "./ActionError"
 import { Button } from "./Button"
+import type { ButtonVariant } from "./Button"
 import { Sheet } from "./Sheet"
 
 /** `true` : réussi, on ferme. `false` : refusé, déjà signalé. Texte : erreur à afficher. */
@@ -14,6 +15,9 @@ export interface FormSheetProps {
   children?: ReactNode
   onSubmit: () => FormOutcome | Promise<FormOutcome>
   submitLabel?: string
+  submitVariant?: ButtonVariant
+  /** Affiche un bouton qui ferme sans rien faire. */
+  cancelLabel?: string
   /** Affiche une seconde action. Demander confirmation si elle est définitive. */
   onRemove?: () => FormOutcome | Promise<FormOutcome>
   removeLabel?: string
@@ -33,6 +37,8 @@ export function FormSheet({
   children,
   onSubmit,
   submitLabel = "Enregistrer",
+  submitVariant,
+  cancelLabel,
   onRemove,
   removeLabel = "Supprimer",
   errorMessage = "Une erreur est survenue. Réessaie dans un instant.",
@@ -91,7 +97,17 @@ export function FormSheet({
         {children}
         <ActionError>{error}</ActionError>
         <div className="aura-form__actions">
-          <Button type="submit" loading={busy === "submit"} disabled={busy !== null}>
+          {cancelLabel ? (
+            <Button variant="outline" disabled={busy !== null} onClick={onClose}>
+              {cancelLabel}
+            </Button>
+          ) : null}
+          <Button
+            type="submit"
+            variant={submitVariant}
+            loading={busy === "submit"}
+            disabled={busy !== null}
+          >
             {submitLabel}
           </Button>
           {onRemove ? (

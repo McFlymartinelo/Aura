@@ -75,6 +75,15 @@ Liste issue d'un audit « vibe coding » : ce qu'un attaquant essaie en premier.
 - Service worker : `openWindow` limité à l'origine de l'app, icônes validées.
 - `Topic` jamais envoyé à Apple (limite 16 caractères).
 
+### File hors connexion (`createOutbox`)
+
+- Un changement mis en file reste **non fiable** : le serveur revalide les champs,
+  le propriétaire et les montants, comme pour tout envoi.
+- L'`id` d'un envoi sert à éviter les doublons, pas à autoriser. Le serveur le
+  rattache au compte connecté.
+- Stockage en clair sur l'appareil : ni secret, ni donnée sensible. Clé propre à
+  chaque compte et `clear()` à la déconnexion.
+
 ### Dépôt
 
 - `.gitignore` couvre `.env*`, clés privées, certificats, bases SQLite,

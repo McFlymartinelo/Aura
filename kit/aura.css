@@ -1814,7 +1814,687 @@ button.aura-update__text .aura-update__sub {
 }
 
 /* ---------------------------------------------------------------------------
-   14. Utilitaires
+   14. Actions sur une ligne, annulation, hors connexion
+   ------------------------------------------------------------------------- */
+
+.aura-swipe {
+  position: relative;
+  overflow: hidden;
+}
+
+.aura-swipe + .aura-swipe {
+  border-top: 1px solid var(--aura-line);
+}
+
+.aura-swipe__actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  /* Masquées une fois la ligne refermée : leur couleur déborderait des bords. */
+  visibility: hidden;
+  transition: visibility 0s var(--aura-dur-3);
+}
+
+.aura-swipe--open > .aura-swipe__actions {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.aura-swipe__actions > button {
+  min-width: 84px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--aura-surface-3);
+  color: var(--aura-ink);
+  font-size: var(--aura-text-sm);
+  font-weight: 600;
+}
+
+.aura-swipe__actions > .aura-swipe__danger {
+  background: var(--aura-danger);
+  color: oklch(99% 0.005 25);
+}
+
+/* `pan-y` : le doigt qui défile verticalement garde la main. */
+.aura-swipe__front {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 12px;
+  background: var(--aura-surface);
+  touch-action: pan-y;
+  transition: transform var(--aura-dur-3) var(--aura-ease-out);
+}
+
+.aura-swipe__front--dragging {
+  user-select: none;
+  transition: none;
+}
+
+.aura-swipe__front > .aura-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.aura-swipe__front > .aura-iconbtn {
+  flex: none;
+}
+
+/* Le cadre coupe ce qui dépasse, contour de focus compris. */
+.aura-swipe :focus-visible {
+  outline-offset: -3px;
+}
+
+.aura-undo-slot {
+  flex: none;
+}
+
+.aura-undo {
+  position: relative;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-2);
+  min-height: 60px;
+  margin: 8px 12px 4px;
+  padding: 7px 7px 7px 16px;
+  overflow: hidden;
+  border: 1px solid var(--aura-line);
+  border-radius: var(--aura-r-lg);
+  background: var(--aura-surface);
+  color: var(--aura-ink);
+  box-shadow: var(--aura-shadow-1);
+  animation: aura-update-in var(--aura-dur-3) var(--aura-ease-out) both;
+}
+
+.aura-undo__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.aura-undo__time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--aura-accent-solid);
+  transform-origin: left;
+  animation: aura-undo-time var(--aura-undo-delay, 7s) linear forwards;
+}
+
+.aura-undo--held .aura-undo__time {
+  animation: none;
+}
+
+@keyframes aura-undo-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.aura-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 16px;
+  border-bottom: 1px solid var(--aura-line);
+  background: var(--aura-surface-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.aura-sync--warn {
+  background: var(--aura-warn-soft);
+}
+
+.aura-sync > svg {
+  flex: none;
+}
+
+.aura-sync > .aura-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.aura-choice {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 60px;
+  align-content: center;
+  padding: 12px 16px;
+  border: 1px solid var(--aura-line-strong);
+  border-radius: var(--aura-r-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.aura-choice > span {
+  font-size: var(--aura-text-sm);
+  color: var(--aura-ink-2);
+}
+
+/* ---------------------------------------------------------------------------
+   15. Recherche et filtres
+   ------------------------------------------------------------------------- */
+
+.aura-search {
+  position: relative;
+  min-width: 0;
+}
+
+.aura-search > svg {
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  color: var(--aura-ink-3);
+  pointer-events: none;
+}
+
+.aura-search > .aura-input {
+  padding: 0 48px 0 42px;
+}
+
+.aura-search > .aura-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.aura-search > .aura-iconbtn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+.aura-mark {
+  border-radius: 3px;
+  background: var(--aura-accent-soft);
+  color: var(--aura-accent-strong);
+}
+
+.aura-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aura-space-2);
+}
+
+.aura-filters--group {
+  margin-top: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+   16. Graphiques et tableaux
+   ------------------------------------------------------------------------- */
+
+.aura-chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: var(--aura-space-3);
+}
+
+.aura-chart__plot {
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.aura-chart__plot svg {
+  max-width: none;
+  overflow: visible;
+}
+
+.aura-chart__plot text {
+  fill: var(--aura-ink-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-chart__grid {
+  stroke: var(--aura-line);
+}
+
+.aura-chart__cursor {
+  stroke: var(--aura-ink-3);
+}
+
+.aura-chart__line {
+  fill: none;
+  stroke: var(--aura-accent-solid);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aura-chart__dot {
+  fill: var(--aura-accent-solid);
+  stroke: var(--aura-surface);
+  stroke-width: 2;
+}
+
+.aura-chart__bar {
+  fill: color-mix(in oklab, var(--aura-accent-solid) 42%, var(--aura-surface));
+}
+
+.aura-chart__bar--on {
+  fill: var(--aura-accent-solid);
+}
+
+.aura-chart__details > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--aura-tap);
+  color: var(--aura-accent-strong);
+  font-size: var(--aura-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aura-spark {
+  flex: none;
+}
+
+/* Filet de sécurité : trop de colonnes défilent ici, pas dans la page. */
+.aura-data {
+  overflow-x: auto;
+}
+
+.aura-data [role="listitem"] + [role="listitem"] > .aura-row {
+  border-top: 1px solid var(--aura-line);
+}
+
+.aura-data .aura-row--on {
+  background: var(--aura-accent-soft);
+}
+
+.aura-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-table :is(th, td) {
+  height: var(--aura-tap);
+  padding: 0 12px;
+  border-bottom: 1px solid var(--aura-line);
+  text-align: left;
+}
+
+.aura-table th {
+  color: var(--aura-ink-2);
+  font-size: var(--aura-text-sm);
+  font-weight: 600;
+}
+
+.aura-table :is(th, td).aura-table__num {
+  text-align: right;
+}
+
+.aura-table--rows td {
+  height: 52px;
+}
+
+.aura-table button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--aura-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* La flèche passe à gauche : le libellé reste aligné sur les chiffres. */
+.aura-table__num > button {
+  flex-direction: row-reverse;
+}
+
+.aura-table__sort {
+  flex: none;
+  opacity: 0;
+}
+
+.aura-table button:is(:hover, :focus-visible) .aura-table__sort {
+  opacity: 0.5;
+}
+
+.aura-table button .aura-table__sort:is(.aura-table__sort--asc, .aura-table__sort--desc) {
+  opacity: 1;
+}
+
+.aura-table__sort--asc {
+  transform: rotate(180deg);
+}
+
+.aura-table__row--action {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .aura-table__row--action:hover {
+    background: var(--aura-surface-2);
+  }
+}
+
+.aura-table .aura-table__row--on {
+  background: var(--aura-accent-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   17. Calendrier
+   ------------------------------------------------------------------------- */
+
+.aura-month__head {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--aura-space-2);
+}
+
+.aura-month__head > .aura-h3 {
+  flex: 1;
+  text-align: center;
+}
+
+.aura-month__head > .aura-iconbtn:disabled {
+  opacity: 0.35;
+}
+
+.aura-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.aura-month__name {
+  padding-bottom: 4px;
+  color: var(--aura-ink-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+.aura-day {
+  min-width: 0;
+  height: var(--aura-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--aura-r-sm);
+  background: transparent;
+  color: var(--aura-ink);
+  font-size: 14px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.aura-day:disabled {
+  color: var(--aura-ink-3);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.aura-day[aria-current="date"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.aura-day--1 {
+  background: color-mix(in oklab, var(--aura-accent-solid) 16%, var(--aura-surface));
+}
+
+.aura-day--2 {
+  background: color-mix(in oklab, var(--aura-accent-solid) 42%, var(--aura-surface));
+}
+
+.aura-day--3 {
+  background: var(--aura-accent-solid);
+  color: var(--aura-on-accent);
+}
+
+.aura-day[aria-pressed="true"]:not(.aura-day--in, .aura-day--edge) {
+  box-shadow: inset 0 0 0 2px var(--aura-ink);
+}
+
+.aura-day.aura-day--in {
+  border-radius: 0;
+  background: var(--aura-accent-soft);
+  color: var(--aura-ink);
+}
+
+.aura-day.aura-day--edge {
+  background: var(--aura-accent-solid);
+  color: var(--aura-on-accent);
+}
+
+.aura-month__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: var(--aura-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--aura-ink-2);
+  font-size: 12.5px;
+}
+
+.aura-month__legend > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aura-month__legend span {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   18. Visite guidée
+   ------------------------------------------------------------------------- */
+
+.aura-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+}
+
+/* L'ombre assombrit tout sauf la zone montrée. */
+.aura-tour__hole {
+  position: absolute;
+  box-shadow: 0 0 0 200vmax var(--aura-overlay);
+  transition:
+    top var(--aura-dur-3) var(--aura-ease-out),
+    left var(--aura-dur-3) var(--aura-ease-out),
+    width var(--aura-dur-3) var(--aura-ease-out),
+    height var(--aura-dur-3) var(--aura-ease-out);
+}
+
+.aura-tour__card {
+  position: absolute;
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--aura-space-4);
+  border-radius: var(--aura-r-lg);
+  background: var(--aura-surface);
+  color: var(--aura-ink);
+  box-shadow: var(--aura-shadow-2);
+}
+
+/* Elle reçoit le focus par script ; ses boutons gardent leur contour. */
+.aura-tour__card:focus {
+  outline: none;
+}
+
+.aura-tour__card > .aura-body {
+  margin: 4px 0 14px;
+}
+
+.aura-tour__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--aura-space-1);
+}
+
+.aura-tour__foot > .aura-small {
+  flex: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   19. Grand écran
+   ------------------------------------------------------------------------- */
+
+.aura-shell {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--aura-bg);
+  color: var(--aura-ink);
+}
+
+.aura-shell__main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.aura-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--aura-space-1);
+  width: 228px;
+  padding: calc(20px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-right: 1px solid var(--aura-line);
+}
+
+.aura-side__title {
+  padding: 2px 12px 16px;
+  font-family: var(--aura-font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.aura-side__item {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--aura-space-3);
+  min-height: var(--aura-tap);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--aura-r-md);
+  background: transparent;
+  color: var(--aura-ink-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .aura-side__item:hover {
+    background: var(--aura-surface-2);
+  }
+}
+
+.aura-side__item[aria-current="page"] {
+  background: var(--aura-accent-soft);
+  color: var(--aura-accent-strong);
+}
+
+.aura-side__item--cta,
+.aura-side__item--cta:is(:hover, [aria-current="page"]) {
+  background: var(--aura-accent-solid);
+  color: var(--aura-on-accent);
+}
+
+.aura-side__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aura-side__badge {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--aura-r-full);
+  background: var(--aura-danger);
+  color: oklch(99% 0.005 25);
+  font-size: 11.5px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.aura-side__footer {
+  margin-top: auto;
+  padding-top: var(--aura-space-3);
+}
+
+.aura-side--compact {
+  width: 92px;
+  padding-inline: 8px;
+}
+
+.aura-side--compact .aura-side__item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 2px;
+  font-size: 11.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.aura-side--compact .aura-side__badge {
+  position: absolute;
+  top: 4px;
+  right: 14px;
+}
+
+.aura-split {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aura-split__list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.aura-split__detail {
+  flex: 0 0 clamp(260px, 32%, 380px);
+  padding: var(--aura-space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--aura-line);
+  background: var(--aura-surface);
+}
+
+.aura-split__detail > .aura-h2 {
+  margin-bottom: var(--aura-space-3);
+}
+
+/* ---------------------------------------------------------------------------
+   20. Utilitaires
    ------------------------------------------------------------------------- */
 
 .aura-press {

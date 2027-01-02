@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-accent="teal">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aura — maquette des nouveautés proposées</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Inter+Tight:wght@400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../kit/aura.css" />
+    <style>
+      /* ---------- Présentation (hors kit) ---------- */
+      body.board { padding: 32px 24px 64px; background: var(--aura-canvas); }
+      .board-in { max-width: 1200px; margin: 0 auto; }
+      .board h1 { font-family: var(--aura-font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+      .board h2 { font-family: var(--aura-font-display); font-size: 20px; font-weight: 680; letter-spacing: -0.02em; }
+      .board-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 12px 0 24px; padding: 12px 0; background: var(--aura-canvas); }
+      .board fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+      .board legend { float: left; margin-right: 6px; font-size: 13px; font-weight: 600; color: var(--aura-ink-2); }
+      .board-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 375px)); justify-content: center; gap: 40px 24px; }
+      .board-note { min-height: 64px; margin: 4px 0 12px; font-size: 14px; color: var(--aura-ink-2); text-wrap: pretty; }
+      .board-names { margin: 12px 4px 0; font-family: var(--aura-font-mono); font-size: 12.5px; color: var(--aura-ink-2); }
+      .board iframe { display: block; width: 100%; border: 0; background: var(--aura-bg); }
+      .board-grid iframe { height: 720px; border-radius: 34px; }
+      .board-wide { margin-top: 56px; }
+      .board-wide .board-note { min-height: 0; max-width: 70ch; }
+      .board-scroll { margin-top: 14px; overflow-x: auto; }
+      .board-wide iframe { flex: none; height: 720px; margin-inline: auto; border-radius: 20px; }
+
+      html:has(body:not(.board)), .aura-screen { scrollbar-width: none; }
+
+      /* ---------- 1. SwipeRow, UndoBar ---------- */
+      .aura-swipe { position: relative; overflow: hidden; }
+      .aura-swipe + .aura-swipe { border-top: 1px solid var(--aura-line); }
+      .aura-swipe__actions { position: absolute; inset: 0 0 0 auto; display: flex; }
+      .aura-swipe__actions button { width: 84px; border: 0; background: var(--aura-surface-3); color: var(--aura-ink); font-size: 13px; font-weight: 600; }
+      .aura-swipe__actions button:last-child { background: var(--aura-danger); color: white; }
+      .aura-swipe__front { position: relative; padding-left: 16px; padding-right: 4px; background: var(--aura-surface); touch-action: pan-y; transition: transform var(--aura-dur-3) var(--aura-ease-out); }
+      .aura-swipe__front.is-dragging { transition: none; user-select: none; }
+
+      .aura-undo { position: relative; z-index: 41; display: flex; flex: none; align-items: center; gap: 4px; min-height: 60px; margin: 8px 12px 4px; padding: 7px 7px 7px 16px; overflow: hidden; border: 1px solid var(--aura-line); border-radius: var(--aura-r-lg); background: var(--aura-surface); box-shadow: var(--aura-shadow-1); animation: aura-update-in var(--aura-dur-3) var(--aura-ease-out) both; }
+      .aura-undo__text { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; }
+      .aura-undo__time { position: absolute; inset: auto 0 0; height: 2px; background: var(--aura-accent-solid); transform-origin: left; }
+
+      /* ---------- 2. SyncBar ---------- */
+      .aura-sync { display: flex; flex: none; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px; border-bottom: 1px solid var(--aura-line); background: var(--aura-surface-2); font-size: 13.5px; line-height: 1.35; }
+      .aura-sync svg { flex: none; }
+      .aura-sync--warn { background: var(--aura-warn-soft); }
+      .aura-sync .aura-btn { margin-left: auto; }
+      .aura-choice { display: block; width: 100%; padding: 14px 16px; border: 1px solid var(--aura-line-strong); border-radius: var(--aura-r-md); background: transparent; text-align: left; }
+      .aura-choice + .aura-choice { margin-top: 8px; }
+      .aura-choice strong, .aura-choice span { display: block; }
+      .aura-choice span { font-size: 13px; color: var(--aura-ink-2); }
+
+      /* ---------- 3. Courbes ---------- */
+      .aura-chart { position: relative; display: block; width: 100%; touch-action: pan-y; }
+      .aura-chart svg { overflow: visible; }
+      .aura-chart text { fill: var(--aura-ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+      .aura-chart__grid { stroke: var(--aura-line); }
+      .aura-chart__line { fill: none; stroke: var(--aura-accent-solid); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .aura-chart__cursor { stroke: var(--aura-ink-3); }
+      .aura-chart__dot { fill: var(--aura-accent-solid); stroke: var(--aura-surface); stroke-width: 2; }
+      .aura-chart__bar { fill: color-mix(in oklab, var(--aura-accent-solid) 42%, var(--aura-surface)); }
+      .aura-chart__bar.is-on { fill: var(--aura-accent-solid); }
+      .aura-chart__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .aura-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+      .aura-table th { font-size: 13px; font-weight: 600; text-align: left; color: var(--aura-ink-2); }
+      .aura-table :is(th, td) { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--aura-line); }
+      .aura-table .is-num { text-align: right; }
+
+      /* ---------- 4. MonthGrid ---------- */
+      .aura-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+      .aura-month__name { padding-bottom: 4px; text-align: center; font-size: 12px; color: var(--aura-ink-2); }
+      .aura-day { min-width: 0; height: 44px; padding: 0; border: 0; border-radius: var(--aura-r-sm); background: transparent; color: var(--aura-ink); font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; }
+      .aura-day[data-level="1"], .aura-key i:nth-of-type(1) { background: color-mix(in oklab, var(--aura-accent-solid) 16%, var(--aura-surface)); }
+      .aura-day[data-level="2"], .aura-key i:nth-of-type(2) { background: color-mix(in oklab, var(--aura-accent-solid) 42%, var(--aura-surface)); }
+      .aura-day[data-level="3"], .aura-key i:nth-of-type(3) { background: var(--aura-accent-solid); }
+      .aura-day[data-level="3"], .aura-day.is-edge { color: var(--aura-on-accent); }
+      .aura-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--aura-ink); }
+      .aura-day.is-in { border-radius: 0; background: var(--aura-accent-soft); box-shadow: none; }
+      .aura-day.is-edge { border-radius: var(--aura-r-sm); background: var(--aura-accent-solid); box-shadow: none; }
+      .aura-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; font-size: 12.5px; color: var(--aura-ink-2); }
+      .aura-key i { width: 14px; height: 14px; border-radius: 4px; }
+      .aura-key i:not(:first-of-type) { margin-left: 8px; }
+
+      /* ---------- 5. SearchField, filtres ---------- */
+      .aura-search { position: relative; flex: 1; min-width: 0; }
+      .aura-search > svg { position: absolute; top: 16px; left: 14px; color: var(--aura-ink-3); pointer-events: none; }
+      .aura-search .aura-input { padding: 0 46px 0 42px; }
+      .aura-search input::-webkit-search-cancel-button { display: none; }
+      .aura-search .aura-iconbtn { position: absolute; top: 4px; right: 3px; }
+      .aura-row mark { border-radius: 3px; background: var(--aura-accent-soft); color: var(--aura-accent-strong); }
+      .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      /* ---------- 6. Tour ---------- */
+      .aura-tour { position: fixed; inset: 0; z-index: 120; overflow: hidden; }
+      .aura-tour__hole { position: absolute; border-radius: var(--aura-r-lg); box-shadow: 0 0 0 200vmax var(--aura-overlay); transition: all var(--aura-dur-3) var(--aura-ease-out); }
+      .aura-tour__card { position: absolute; left: 16px; right: 16px; padding: 16px; border-radius: var(--aura-r-lg); background: var(--aura-surface); box-shadow: var(--aura-shadow-2); }
+      .aura-tour__card p { margin: 4px 0 14px; }
+      .aura-tour__foot { display: flex; align-items: center; gap: 4px; }
+
+      /* ---------- 7. Grand écran ---------- */
+      .aura-wide { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; overflow: hidden; background: var(--aura-bg); }
+      .aura-wide__main { min-width: 0; overflow-y: auto; }
+      .aura-wide__head { display: flex; align-items: center; gap: 12px; padding: 16px; }
+      .aura-wide__head h1 { flex: 1; }
+      .aura-side, .aura-wide__detail { display: none; }
+      @media (min-width: 700px) {
+        .aura-wide { grid-template-rows: minmax(0, 1fr); grid-template-columns: 84px minmax(0, 1fr) 280px; }
+        .aura-wide .aura-tabbar { display: none; }
+        .aura-side { display: flex; flex-direction: column; gap: 4px; padding: 16px 8px; border-right: 1px solid var(--aura-line); }
+        .aura-side__name { display: none; }
+        .aura-side__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; border-radius: var(--aura-r-md); font-size: 11.5px; font-weight: 600; color: var(--aura-ink-2); }
+        .aura-side__item.is-on { background: var(--aura-accent-soft); color: var(--aura-accent-strong); }
+        .aura-wide__detail { display: block; overflow-y: auto; padding: 24px 20px; border-left: 1px solid var(--aura-line); background: var(--aura-surface); }
+        .aura-wide__head { padding: 20px 20px 12px; }
+      }
+      @media (min-width: 1100px) {
+        .aura-wide { grid-template-columns: 220px minmax(0, 1fr) 330px; }
+        .aura-side { padding: 20px 12px; }
+        .aura-side__name { display: block; padding: 2px 12px 18px; font-family: var(--aura-font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+        .aura-side__item { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px; font-size: 14.5px; }
+      }
+      .aura-table--rows { margin: 0 8px; width: calc(100% - 16px); }
+      .aura-table--rows td { height: 52px; }
+      .aura-table--rows th button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; }
+      .aura-table--rows tbody tr { cursor: pointer; }
+      .aura-table--rows tbody tr:hover { background: var(--aura-surface-2); }
+      .aura-table--rows tbody tr.is-on { background: var(--aura-accent-soft); }
+      .aura-table--rows td button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
+      .aura-facts { margin: 20px 0; }
+      .aura-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--aura-line); font-size: 14px; }
+      .aura-facts dt { color: var(--aura-ink-2); }
+      .aura-facts dd { margin: 0; font-weight: 600; text-align: right; }
+    </style>
+  </head>
+  <body class="board">
+    <div class="board-in">
+      <h1>Nouveautés proposées pour Aura</h1>
+      <div class="board-bar">
+        <fieldset data-set="theme">
+          <legend>Thème</legend>
+          <button type="button" class="aura-chip" value="light" aria-pressed="true">Clair</button>
+          <button type="button" class="aura-chip" value="dark" aria-pressed="false">Sombre</button>
+        </fieldset>
+        <fieldset data-set="accent">
+          <legend>Accent</legend>
+          <button type="button" class="aura-chip" value="teal" aria-pressed="true">Teal</button>
+          <button type="button" class="aura-chip" value="terracotta" aria-pressed="false">Terracotta</button>
+          <button type="button" class="aura-chip" value="indigo" aria-pressed="false">Indigo</button>
+          <button type="button" class="aura-chip" value="mono" aria-pressed="false">Mono</button>
+        </fieldset>
+      </div>
+
+      <div class="board-grid">
+        <section>
+          <h2>Glisser et annuler</h2>
+          <p class="board-note">Glisse une ligne vers la gauche, ou touche les trois points. Une suppression s'annule ; seule la corbeille demande confirmation.</p>
+          <iframe src="nouveautes.html?vue=gestes" title="Glisser et annuler"></iframe>
+          <p class="board-names">SwipeRow, UndoBar, ConfirmSheet</p>
+        </section>
+        <section>
+          <h2>Hors connexion</h2>
+          <p class="board-note">Ajoute une dépense sans réseau, puis rétablis-le. Une ligne modifiée sur deux appareils demande ton choix.</p>
+          <iframe src="nouveautes.html?vue=reseau" title="Hors connexion"></iframe>
+          <p class="board-names">SyncBar, useOutbox, ConflictSheet</p>
+        </section>
+        <section>
+          <h2>Courbes</h2>
+          <p class="board-note">Passe le doigt sur la courbe ou touche une barre pour lire une valeur. Les chiffres existent aussi en tableau.</p>
+          <iframe src="nouveautes.html?vue=courbes" title="Courbes"></iframe>
+          <p class="board-names">LineChart, BarChart, Sparkline</p>
+        </section>
+        <section>
+          <h2>Calendrier</h2>
+          <p class="board-note">Une seule grille pour deux usages : voir les jours chargés, ou choisir une période.</p>
+          <iframe src="nouveautes.html?vue=calendrier" title="Calendrier"></iframe>
+          <p class="board-names">MonthGrid</p>
+        </section>
+        <section>
+          <h2>Recherche et filtres</h2>
+          <p class="board-note">Essaie « peage » sans accent. Les filtres actifs restent visibles et se retirent un par un.</p>
+          <iframe src="nouveautes.html?vue=recherche" title="Recherche et filtres"></iframe>
+          <p class="board-names">SearchField, FilterSheet, useFilters</p>
+        </section>
+        <section>
+          <h2>Première visite</h2>
+          <p class="board-note">Trois étapes au plus, toujours possibles à passer. La visite montre le vrai écran.</p>
+          <iframe src="nouveautes.html?vue=visite" title="Première visite"></iframe>
+          <p class="board-names">Tour, useTour</p>
+        </section>
+      </div>
+
+      <section class="board-wide">
+        <h2>Grand écran</h2>
+        <p class="board-note">Aujourd'hui, Aura affiche un cadre de téléphone sur ordinateur. Ici, la barre du bas devient un menu latéral, la liste un tableau triable, et le détail s'ouvre à côté.</p>
+        <fieldset data-set="width">
+          <legend>Largeur</legend>
+          <button type="button" class="aura-chip" value="375" aria-pressed="false">Téléphone</button>
+          <button type="button" class="aura-chip" value="820" aria-pressed="false">Tablette</button>
+          <button type="button" class="aura-chip" value="1200" aria-pressed="true">Ordinateur</button>
+        </fieldset>
+        <div class="board-scroll"><iframe id="wide" style="width: 1200px" src="nouveautes.html?vue=large" title="Grand écran"></iframe></div>
+        <p class="board-names">AdaptiveShell, SideNav, SplitView, DataList</p>
+      </section>
+    </div>
+
+    <script>
+      const vue = new URLSearchParams(location.search).get("vue")
+      const $ = (sel, root = document) => root.querySelector(sel)
+      const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+      const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+      const I = {
+        x: svg('<path d="M18 6 6 18M6 6l12 12"/>', 18),
+        more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'),
+        trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+        plus: svg('<path d="M12 5v14M5 12h14"/>'),
+        search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
+        off: svg('<path d="M3 3l18 18M5 12.5a10 10 0 0 1 4-2.4M19 12.500a10 10 0 0 0-5-2.700M8.500 16a5 5 0 0 1 7 0M12 20h.01"/>', 18),
+        sync: svg('<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>', 18),
+        ok: svg('<path d="m5 12 5 5 9-10"/>', 18),
+        prev: svg('<path d="m15 18-6-6 6-6"/>'),
+        next: svg('<path d="m9 18 6-6-6-6"/>'),
+      }
+      const tabs = [
+        ["Accueil", '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
+        ["Dépenses", '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
+        ["Suivi", '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'],
+        ["Réglages", '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],
+      ]
+
+      // App et chiffres fictifs.
+      const data = [
+        ["2026-12-30", "Plein d'essence", "Carburant", "Station du Port", 48210, 62.4],
+        ["2026-12-28", "Péage", "Trajet", "Autoroute A10", 48020, 18.7],
+        ["2026-12-27", "Lavage", "Entretien", "Lavage du Parc", 47790, 9],
+        ["2026-12-22", "Parking", "Trajet", "Parking Centre", 47760, 6.5],
+        ["2026-12-19", "Plein d'essence", "Carburant", "Station du Port", 47710, 58.9],
+        ["2026-12-12", "Révision", "Entretien", "Garage Martin", 47240, 214],
+        ["2026-12-09", "Parking", "Trajet", "Parking Gare", 47180, 12],
+        ["2026-12-05", "Plein d'essence", "Carburant", "Station Nord", 47090, 60.2],
+        ["2026-11-29", "Péage", "Trajet", "Autoroute A10", 46850, 18.7],
+        ["2026-11-24", "Plein d'essence", "Carburant", "Station du Port", 46580, 61.1],
+        ["2026-11-18", "Essuie-glaces", "Entretien", "Garage Martin", 46330, 34.9],
+        ["2026-11-10", "Plein d'essence", "Carburant", "Station Nord", 46020, 57.3],
+        ["2026-11-03", "Assurance", "Assurance", "Mutuelle auto", 45870, 48],
+        ["2026-10-27", "Plein d'essence", "Carburant", "Station du Port", 45510, 59.6],
+        ["2026-10-16", "Pneus avant", "Entretien", "Garage Martin", 45060, 186],
+        ["2026-10-11", "Plein d'essence", "Carburant", "Station Nord", 44930, 56.8],
+        ["2026-10-03", "Assurance", "Assurance", "Mutuelle auto", 44610, 48],
+      ].map(([d, t, c, p, km, m], id) => ({ id, d, t, c, p, km, m }))
+      const euro = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })
+      const dec = (n) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      const day = (iso, opts = { day: "numeric", month: "long" }) => new Date(`${iso}T12:00`).toLocaleDateString("fr-FR", opts)
+      const sum = (list) => list.reduce((n, r) => n + r.m, 0)
+      const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
+
+      const tabbar = (on) => `<nav class="aura-tabbar aura-tabbar--capsule" aria-label="Navigation principale"><div class="aura-tabbar__inner">
+        <span class="aura-tabbar__pill" style="--aura-tab-index:${on};--aura-tab-count:4"></span>
+        ${tabs.map(([l, d], i) => `<div class="aura-tab"${i === on ? ' style="color:var(--aura-accent-strong)"' : ""}><span class="aura-tab__icon">${svg(d, 22)}</span><span class="aura-tab__label">${l}</span></div>`).join("")}</div></nav>`
+      function shell(title, on, body, action = "") {
+        document.body.innerHTML = `<div class="aura-app"><div class="aura-frame" style="height:100dvh;min-height:0">
+          <header class="aura-appbar" style="min-height:61px;padding-left:16px"><h1 class="aura-appbar__title">${title}</h1>${action}</header>
+          <div data-top style="display:contents"></div>
+          <main class="aura-screen"><div class="aura-content aura-stack">${body}</div></main>
+          <div data-slot role="status" style="display:contents"></div>${tabbar(on)}</div></div>`
+      }
+      const row = (r, meta = euro(r.m), sub = day(r.d)) => `<div class="aura-row__body"><div class="aura-row__title">${r.t}</div><div class="aura-row__sub">${sub}</div></div><div class="aura-row__meta aura-num">${meta}</div>`
+
+      /* Feuille : focus, Échap et fond gérés comme dans le composant Sheet. */
+      let closeSheet = () => {}
+      function sheet(title, body, footer = "") {
+        closeSheet()
+        const from = document.activeElement
+        const app = document.body.firstElementChild
+        const el = document.createElement("div")
+        el.className = "aura-scrim"
+        el.innerHTML = `<div class="aura-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"><div class="aura-sheet__handle" aria-hidden="true"></div>
+          <div class="aura-sheet__header"><h2 class="aura-sheet__title" id="sheet-title" style="flex:1;align-self:center">${title}</h2><button type="button" class="aura-iconbtn" data-close aria-label="Fermer">${I.x}</button></div>
+          <div class="aura-sheet__body">${body}</div>${footer ? `<div class="aura-sheet__footer">${footer}</div>` : ""}</div>`
+        document.body.append(el)
+        app.inert = true
+        closeSheet = () => {
+          closeSheet = () => {}
+          el.remove()
+          app.inert = false
+          if (from?.isConnected) from.focus()
+        }
+        el.addEventListener("click", ({ target }) => { if (target === el || target.closest("[data-close]")) closeSheet() })
+        $(".aura-sheet", el).focus()
+        return el
+      }
+
+      const views = {
+        /* ---------- Glisser et annuler ---------- */
+        gestes() {
+          const start = data.slice(0, 7)
+          let list = [...start]
+          let nextId = 1000
+          let timer
+          shell("Dépenses", 1, '<div data-list></div>', `<button type="button" class="aura-iconbtn" data-all aria-label="Tout supprimer">${I.trash}</button>`)
+
+          function draw() {
+            $("[data-all]").disabled = !list.length
+            $("[data-list]").innerHTML = list.length
+              ? `<section class="aura-card aura-card--flush">${list.map((r) => `<div class="aura-swipe" data-id="${r.id}">
+                  <div class="aura-swipe__actions" aria-hidden="true"><button type="button" tabindex="-1" data-do="copy">Dupliquer</button><button type="button" tabindex="-1" data-do="del">Supprimer</button></div>
+                  <div class="aura-row aura-swipe__front">${row(r)}<button type="button" class="aura-iconbtn" data-more aria-label="Actions pour ${esc(r.t)}, ${day(r.d)}">${I.more}</button></div></div>`).join("")}</section>`
+              : `<div class="aura-empty"><p class="aura-empty__title">Aucune dépense</p><p class="aura-empty__desc">Les dépenses que tu ajoutes apparaissent ici.</p><button type="button" class="aura-btn aura-btn--soft" data-reset>Remettre l'exemple</button></div>`
+          }
+          function undoable(text, next) {
+            const before = list
+            list = next
+            draw()
+            clearTimeout(timer)
+            const slot = $("[data-slot]")
+            slot.innerHTML = `<div class="aura-undo"><span class="aura-undo__text">${text}</span><button type="button" class="aura-btn aura-btn--soft aura-btn--sm">Annuler</button><span class="aura-undo__time"></span></div>`
+            const bar = $(".aura-undo", slot)
+            const close = () => { clearTimeout(timer); if (bar.isConnected) slot.innerHTML = "" }
+            $("button", bar).onclick = () => { list = before; draw(); close(); $("[data-more]")?.focus() }
+            // Le délai repart de zéro dès que la barre n'est plus survolée ni ciblée.
+            let anim
+            const run = () => {
+              if (!bar.isConnected) return
+              anim?.cancel()
+              anim = $(".aura-undo__time", bar).animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 7000, fill: "forwards" })
+              timer = setTimeout(close, 7000)
+            }
+            const hold = () => { clearTimeout(timer); anim?.cancel() }
+            bar.addEventListener("pointerenter", hold)
+            bar.addEventListener("focusin", hold)
+            bar.addEventListener("pointerleave", run)
+            bar.addEventListener("focusout", run)
+            run()
+          }
+          function act(what, id) {
+            const i = list.findIndex((r) => r.id === id)
+            const r = list[i]
+            if (what === "del") undoable(`${r.t} supprimé`.replace("Révision supprimé", "Révision supprimée"), list.filter((x) => x.id !== id))
+            else undoable(`${r.t} en double`, [...list.slice(0, i + 1), { ...r, id: nextId++ }, ...list.slice(i + 1)])
+          }
+
+          let drag
+          const settle = (front, x) => { front.dataset.x = x; front.style.transform = x ? `translateX(${x}px)` : "" }
+          const app = $(".aura-app")
+          app.addEventListener("pointerdown", (e) => {
+            const front = e.target.closest(".aura-swipe__front")
+            $$(".aura-swipe__front").forEach((f) => { if (f !== front && !e.target.closest(".aura-swipe__actions")) settle(f, 0) })
+            if (front && !e.target.closest("button")) drag = { front, x: e.clientX, from: Number(front.dataset.x || 0), now: Number(front.dataset.x || 0) }
+          })
+          addEventListener("pointermove", (e) => {
+            if (!drag || Math.abs(e.clientX - drag.x) < 6) return
+            drag.front.classList.add("is-dragging")
+            drag.now = Math.min(0, Math.max(-190, drag.from + e.clientX - drag.x))
+            drag.front.style.transform = `translateX(${drag.now}px)`
+          })
+          const drop = () => {
+            if (!drag) return
+            drag.front.classList.remove("is-dragging")
+            settle(drag.front, drag.now < (drag.from ? -130 : -50) ? -168 : 0)
+            drag = null
+          }
+          addEventListener("pointerup", drop)
+          addEventListener("pointercancel", drop)
+          app.addEventListener("click", ({ target }) => {
+            const id = Number(target.closest(".aura-swipe")?.dataset.id)
+            const todo = target.closest("[data-do]")
+            if (todo) act(todo.dataset.do, id)
+            else if (target.closest("[data-more]")) {
+              const r = list.find((x) => x.id === id)
+              const el = sheet(r.t, `<p class="aura-small" style="margin-bottom:14px">${day(r.d)}, ${euro(r.m)}</p><div class="aura-stack"><button type="button" class="aura-btn aura-btn--outline aura-btn--block" data-do="copy">Dupliquer</button><button type="button" class="aura-btn aura-btn--outline aura-btn--block" style="color:var(--aura-danger)" data-do="del">Supprimer</button></div>`)
+              $$("[data-do]", el).forEach((b) => (b.onclick = () => { closeSheet(); act(b.dataset.do, id) }))
+            } else if (target.closest("[data-all]")) {
+              const el = sheet("Tout supprimer ?", `<p class="aura-body">${plural(list.length, "dépense")} pour ${euro(sum(list))}. Cette suppression est définitive.</p>`, `<div class="aura-form__actions"><button type="button" class="aura-btn aura-btn--outline" data-close>Garder</button><button type="button" class="aura-btn aura-btn--danger" data-yes>Tout supprimer</button></div>`)
+              $("[data-yes]", el).onclick = () => { closeSheet(); clearTimeout(timer); $("[data-slot]").innerHTML = ""; list = []; draw(); $("[data-reset]").focus() }
+            } else if (target.closest("[data-reset]")) { list = [...start]; draw() }
+          })
+          draw()
+        },
+
+        /* ---------- Hors connexion ---------- */
+        reseau() {
+          let online = false
+          let sending = false
+          const extra = [["Parking", 4.5], ["Péage", 12.3], ["Lavage", 9], ["Café", 2.8]]
+          let added = 0
+          let list = [
+            { id: 100, d: "2026-12-31", t: "Péage", m: 21.4, s: "wait" },
+            { ...data[0], m: 64.2, s: "conflict", hidden: true },
+            ...data.slice(1, 5),
+          ]
+          shell("Dépenses", 1, `<button type="button" class="aura-btn aura-btn--block" data-add>${I.plus}Ajouter une dépense</button><section class="aura-card" style="padding-block:4px"><div class="aura-list" data-list></div></section><button type="button" class="aura-btn aura-btn--ghost" data-net></button>`)
+          function draw() {
+            const wait = list.filter((r) => r.s === "wait" || r.hidden).length
+            const clash = list.some((r) => r.s === "conflict" && !r.hidden)
+            let bar
+            if (!online) bar = ["", I.off, `<strong>Hors connexion.</strong> ${wait ? `${plural(wait, "changement")} en attente` : "Tu peux continuer"}`]
+            else if (sending) bar = ["", I.sync, `Envoi de ${plural(wait, "changement")}…`]
+            else if (clash) bar = [" aura-sync--warn", I.sync, "Une dépense a deux versions", '<button type="button" class="aura-btn aura-btn--outline aura-btn--sm" data-solve>Choisir</button>']
+            else bar = ["", I.ok, "Tout est enregistré"]
+            $("[data-top]").innerHTML = `<div class="aura-sync${bar[0]}" role="status">${bar[1]}<span>${bar[2]}</span>${bar[3] ?? ""}</div>`
+            const badge = (r) => r.s === "conflict" && !r.hidden ? '<span class="aura-badge aura-badge--neutral">Deux versions</span>' : r.s ? `<span class="aura-badge aura-badge--neutral">${sending ? "Envoi…" : "En attente"}</span>` : ""
+            $("[data-list]").innerHTML = list.map((r) => `<div class="aura-row">${row(r)}${badge(r)}</div>`).join("")
+            $("[data-net]").textContent = online ? "Couper le réseau" : "Rétablir le réseau"
+          }
+          $("[data-add]").onclick = () => {
+            const [t, m] = extra[added % extra.length]
+            list = [{ id: 200 + added++, d: "2026-12-31", t, m, s: "wait" }, ...list]
+            draw()
+            if (online) send()
+          }
+          function send() {
+            sending = true
+            draw()
+            setTimeout(() => {
+              sending = false
+              if (online) list = list.map((r) => (r.s === "wait" ? { ...r, s: null } : { ...r, hidden: false }))
+              draw()
+            }, 1300)
+          }
+          $("[data-net]").onclick = () => {
+            online = !online
+            if (online && !sending && list.some((r) => r.s === "wait" || r.hidden)) send()
+            else draw()
+          }
+          $(".aura-app").addEventListener("click", ({ target }) => {
+            if (!target.closest("[data-solve]")) return
+            const el = sheet("Quelle version garder ?", `<p class="aura-body" style="margin-bottom:14px">« Plein d'essence » a changé sur deux appareils.</p>
+              <button type="button" class="aura-choice" data-m="64.2"><strong>${euro(64.2)}</strong><span>Ce téléphone, aujourd'hui à 09:12</span></button>
+              <button type="button" class="aura-choice" data-m="62.4"><strong>${euro(62.4)}</strong><span>Ordinateur, hier à 21:40</span></button>`)
+            $$("[data-m]", el).forEach((b) => (b.onclick = () => {
+              closeSheet()
+              list = list.map((r) => (r.s === "conflict" ? { ...r, m: Number(b.dataset.m), s: null } : r))
+              draw()
+            }))
+          })
+          draw()
+        },
+
+        /* ---------- Courbes ---------- */
+        courbes() {
+          const month = (i, f = "short") => new Date(2026, i, 15).toLocaleDateString("fr-FR", { month: f })
+          const conso = [6.1, 6.0, 5.8, 5.6, 5.5, 5.3, 5.2, 5.4, 5.5, 5.7, 5.9, 6.2]
+          const cost = [212, 184, 246, 198, 305, 221, 342, 268, 190, ...["10", "11", "12"].map((m) => Math.round(sum(data.filter((r) => r.d.slice(5, 7) === m))))]
+          const km = [980, 940, 1120, 1060, 1180, 1210, 1640, 1480, 1050, 1160, 1190, 1240]
+          let count = 12
+          let table = false
+          shell("Suivi", 2, `<div class="aura-seg" role="group" aria-label="Période">${[6, 12].map((n) => `<button type="button" class="aura-seg__item" data-n="${n}">${n} mois</button>`).join("")}</div>
+            <section class="aura-card"><div class="aura-chart__head"><h2 class="aura-h3">Consommation</h2><span class="aura-num" data-v1></span></div><div data-c1></div></section>
+            <section class="aura-card"><div class="aura-chart__head"><h2 class="aura-h3">Dépenses</h2><span class="aura-num" data-v2></span></div><div data-c2></div></section>
+            <section class="aura-card" style="padding-block:4px"><div class="aura-list" data-sparks></div></section>
+            <button type="button" class="aura-btn aura-btn--ghost" data-table></button><div data-t></div>`)
+
+          function chart(host, out, values, kind, format, label) {
+            const first = 12 - count
+            const vals = values.slice(first)
+            const W = host.clientWidth, H = 150, L = 30, B = 22, T = 6
+            const line = kind === "line"
+            const lo = line ? 5 : 0
+            const hi = line ? 6.5 : 500
+            const ticks = line ? [5, 5.5, 6, 6.5] : [0, 250, 500]
+            const step = (W - L) / vals.length
+            const x = (i) => L + step * (i + 0.5)
+            const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
+            const bw = Math.min(24, step - 6)
+            const barPath = (v, i) => { const a = x(i) - bw / 2, t = y(v), b = y(0); return `M${a} ${b}V${t + 4}q0-4 4-4h${bw - 8}q4 0 4 4V${b}z` }
+            host.innerHTML = `<div class="aura-chart" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="${vals.length - 1}"><svg width="${W}" height="${H}" aria-hidden="true">
+              ${ticks.map((t) => `<path class="aura-chart__grid" d="M${L} ${y(t)}H${W}"/><text x="${L - 7}" y="${y(t) + 4}" text-anchor="end">${line ? dec(t) : t}</text>`).join("")}
+              ${vals.map((_, i) => (count === 12 && i % 2 ? "" : `<text x="${x(i)}" y="${H - 3}" text-anchor="middle">${month(first + i)}</text>`)).join("")}
+              ${line ? `<path class="aura-chart__cursor"/><path class="aura-chart__line" d="M${vals.map((v, i) => `${x(i)} ${y(v)}`).join("L")}"/><circle class="aura-chart__dot" r="5"/>` : vals.map((v, i) => `<path class="aura-chart__bar" d="${barPath(v, i)}"/>`).join("")}</svg></div>`
+            const el = host.firstElementChild
+            let at
+            function pick(i) {
+              at = Math.max(0, Math.min(vals.length - 1, i))
+              out.innerHTML = `<strong>${format(vals[at])}</strong> <span class="aura-small">${month(first + at, "long")}</span>`
+              el.setAttribute("aria-valuenow", at)
+              el.setAttribute("aria-valuetext", `${month(first + at, "long")} : ${format(vals[at])}`)
+              if (line) {
+                $(".aura-chart__cursor", el).setAttribute("d", `M${x(at)} ${T}V${H - B}`)
+                const dot = $("circle", el)
+                dot.setAttribute("cx", x(at))
+                dot.setAttribute("cy", y(vals[at]))
+              } else $$(".aura-chart__bar", el).forEach((b, i2) => b.classList.toggle("is-on", i2 === at))
+            }
+            const point = (e) => pick(Math.floor((e.clientX - el.getBoundingClientRect().left - L) / step))
+            el.addEventListener("pointermove", point)
+            el.addEventListener("pointerdown", point)
+            el.addEventListener("keydown", (e) => {
+              const go = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: vals.length - 1 }[e.key]
+              if (go === undefined) return
+              e.preventDefault()
+              pick(go)
+            })
+            pick(vals.length - 1)
+          }
+          function spark(values) {
+            const v = values.slice(12 - count)
+            const lo = Math.min(...v), hi = Math.max(...v)
+            const pts = v.map((n, i) => `${3 + (i * 78) / (v.length - 1)} ${25 - ((n - lo) / (hi - lo)) * 22}`)
+            const [cx, cy] = pts.at(-1).split(" ")
+            return `<svg width="86" height="28" aria-hidden="true"><path class="aura-chart__line" d="M${pts.join("L")}"/><circle class="aura-chart__dot" cx="${cx}" cy="${cy}" r="4"/></svg>`
+          }
+          function draw() {
+            $$("[data-n]").forEach((b) => b.setAttribute("aria-selected", Number(b.dataset.n) === count))
+            $$("[data-n]").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.n) === count))
+            chart($("[data-c1]"), $("[data-v1]"), conso, "line", (v) => `${dec(v)} L`, "Consommation pour 100 km, par mois")
+            chart($("[data-c2]"), $("[data-v2]"), cost, "bar", (v) => `${v} €`, "Dépenses par mois")
+            const perKm = cost.map((c, i) => c / km[i])
+            $("[data-sparks]").innerHTML = [["Distance", km, `${km[11].toLocaleString("fr-FR")} km`], ["Coût au kilomètre", perKm, `${perKm[11].toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`]]
+              .map(([t, v, now]) => `<div class="aura-row"><div class="aura-row__body"><div class="aura-row__title">${t}</div><div class="aura-row__sub">En décembre</div></div>${spark(v)}<div class="aura-num" style="min-width:68px;text-align:right;font-weight:650">${now}</div></div>`).join("")
+            $("[data-table]").textContent = table ? "Masquer le tableau" : "Voir les chiffres"
+            $("[data-t]").innerHTML = table ? `<table class="aura-table"><thead><tr><th>Mois</th><th class="is-num">L/100 km</th><th class="is-num">Dépenses</th></tr></thead><tbody>${conso.map((c, i) => [i, c]).slice(12 - count).map(([i, c]) => `<tr><td>${month(i, "long")}</td><td class="is-num">${dec(c)}</td><td class="is-num">${cost[i]} €</td></tr>`).join("")}</tbody></table>` : ""
+          }
+          $$("[data-n]").forEach((b) => (b.onclick = () => { count = Number(b.dataset.n); draw() }))
+          $("[data-table]").onclick = () => { table = !table; draw(); if (table) $("[data-t]").scrollIntoView({ block: "nearest" }) }
+          addEventListener("resize", draw)
+          draw()
+        },
+
+        /* ---------- Calendrier ---------- */
+        calendrier() {
+          let m = 11
+          let mode = "view"
+          let picked = "2026-12-12"
+          let range = ["2026-12-05", "2026-12-12"]
+          const pad = (n) => String(n).padStart(2, "0")
+          shell("Calendrier", 2, `<div class="aura-seg" role="group" aria-label="Usage"><button type="button" class="aura-seg__item" data-mode="view">Jours chargés</button><button type="button" class="aura-seg__item" data-mode="range">Période</button></div>
+            <section class="aura-card" style="padding:12px"><div class="aura-row-flex" style="margin-bottom:8px"><button type="button" class="aura-iconbtn" data-go="-1" aria-label="Mois précédent">${I.prev}</button><h2 class="aura-h3" style="flex:1;text-align:center" data-title aria-live="polite"></h2><button type="button" class="aura-iconbtn" data-go="1" aria-label="Mois suivant">${I.next}</button></div><div class="aura-month" data-grid></div><div class="aura-key" data-key><i></i>moins de 20 €<i></i>20 à 99 €<i></i>100 € et plus</div></section>
+            <section data-info aria-live="polite"></section>`)
+          function draw() {
+            $("[data-title]").textContent = new Date(2026, m, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+            $("[data-go='-1']").disabled = m === 9
+            $("[data-go='1']").disabled = m === 11
+            $$("[data-go]").forEach((b) => (b.style.opacity = b.disabled ? 0.35 : 1))
+            $$("[data-mode]").forEach((b) => { b.setAttribute("aria-selected", b.dataset.mode === mode); b.setAttribute("aria-pressed", b.dataset.mode === mode) })
+            $("[data-key]").hidden = mode === "range"
+            $("[data-key]").style.display = mode === "range" ? "none" : ""
+            const lead = (new Date(2026, m, 1).getDay() + 6) % 7
+            const days = new Date(2026, m + 1, 0).getDate()
+            const [a, b] = range
+            $("[data-grid]").innerHTML = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((d) => `<span class="aura-month__name" aria-hidden="true">${d}</span>`).join("") + "<span></span>".repeat(lead) + Array.from({ length: days }, (_, i) => {
+              const iso = `2026-${pad(m + 1)}-${pad(i + 1)}`
+              const total = sum(data.filter((r) => r.d === iso))
+              const level = mode === "view" && total ? (total < 20 ? 1 : total < 100 ? 2 : 3) : 0
+              const edge = mode === "range" && (iso === a || iso === b)
+              const inside = mode === "range" && a && b && iso > a && iso < b
+              const on = mode === "view" ? iso === picked : edge || inside
+              return `<button type="button" class="aura-day${edge ? " is-edge" : inside ? " is-in" : ""}" data-level="${level}" data-day="${iso}" aria-pressed="${on}" aria-label="${day(iso)}${level ? `, ${euro(total)}` : ""}">${i + 1}</button>`
+            }).join("")
+            const list = mode === "view" ? data.filter((r) => r.d === picked) : b ? data.filter((r) => r.d >= a && r.d <= b) : []
+            const count = b ? Math.round((new Date(b) - new Date(a)) / 864e5) + 1 : 0
+            const head = mode === "view" ? day(picked) : b ? `Du ${day(a)} au ${day(b)}` : "Choisis le dernier jour"
+            const sub = mode === "view" ? "" : b ? `${plural(count, "jour")}, ${euro(sum(list))}` : `Premier jour : ${day(a)}`
+            $("[data-info]").innerHTML = `<h2 class="aura-h3">${head}</h2>${sub ? `<p class="aura-small">${sub}</p>` : ""}${list.length ? `<div class="aura-list">${list.map((r) => `<div class="aura-row">${row(r, euro(r.m), mode === "view" ? r.p : day(r.d))}</div>`).join("")}</div>` : mode === "view" || b ? '<p class="aura-small" style="margin-top:8px">Aucune dépense.</p>' : ""}`
+          }
+          $(".aura-app").addEventListener("click", ({ target }) => {
+            const btn = target.closest("button")
+            if (!btn) return
+            const d = btn.dataset
+            if (d.go) m += Number(d.go)
+            if (d.mode) mode = d.mode
+            if (d.day && mode === "view") picked = d.day
+            if (d.day && mode === "range") range = range[1] || !range[0] ? [d.day, null] : [range[0], d.day].sort()
+            draw()
+            if (d.day) $(`[data-day="${d.day}"]`).focus()
+          })
+          draw()
+        },
+
+        /* ---------- Recherche et filtres ---------- */
+        recherche() {
+          const plain = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+          const cats = [...new Set(data.map((r) => r.c))]
+          const periods = { all: "Tout", "12": "Décembre", "11": "Novembre", "10": "Octobre" }
+          let q = ""
+          let f = { cats: ["Entretien"], period: "all" }
+          const find = (flt) => data.filter((r) => (!flt.cats.length || flt.cats.includes(r.c)) && (flt.period === "all" || r.d.slice(5, 7) === flt.period) && plain(`${r.t} ${r.p}`).includes(plain(q.trim())))
+          function mark(text) {
+            const needle = plain(q.trim())
+            const i = needle ? plain(text).indexOf(needle) : -1
+            return i < 0 ? esc(text) : `${esc(text.slice(0, i))}<mark>${esc(text.slice(i, i + needle.length))}</mark>${esc(text.slice(i + needle.length))}`
+          }
+          shell("Dépenses", 1, `<div class="aura-search">${I.search}<input class="aura-input" type="search" placeholder="Dépense ou lieu" aria-label="Rechercher une dépense" autocomplete="off"><button type="button" class="aura-iconbtn" data-clear aria-label="Effacer la recherche" hidden>${I.x}</button></div>
+            <div class="wrap" data-chips></div><p class="aura-small" role="status" data-count></p><div data-list></div>`)
+          const input = $("input")
+          function draw() {
+            const active = [...f.cats.map((c) => [c, c]), ...(f.period === "all" ? [] : [["period", periods[f.period]]])]
+            const list = find(f)
+            $("[data-clear]").hidden = !q
+            $("[data-clear]").style.display = q ? "" : "none"
+            $("[data-chips]").innerHTML = `<button type="button" class="aura-chip" data-filter>Filtrer</button>${active.map(([k, l]) => `<button type="button" class="aura-chip aura-chip--active" data-off="${k}" aria-label="Retirer le filtre ${l}">${l}${svg('<path d="M18 6 6 18M6 6l12 12"/>', 14)}</button>`).join("")}`
+            $("[data-count]").textContent = list.length ? `${plural(list.length, "dépense")}, ${euro(sum(list))}` : ""
+            $("[data-list]").innerHTML = list.length
+              ? `<section class="aura-card" style="padding-block:4px"><div class="aura-list">${list.map((r) => `<div class="aura-row"><div class="aura-row__body"><div class="aura-row__title">${mark(r.t)}</div><div class="aura-row__sub">${mark(r.p)}, ${day(r.d)}</div></div><div class="aura-row__meta aura-num">${euro(r.m)}</div></div>`).join("")}</div></section>`
+              : `<div class="aura-empty"><p class="aura-empty__title">Aucun résultat</p><p class="aura-empty__desc">${q.trim() ? `Rien ne correspond à « ${esc(q.trim())} »${active.length ? " avec ces filtres" : ""}.` : "Aucune dépense avec ces filtres."}</p><button type="button" class="aura-btn aura-btn--soft" data-reset>Tout afficher</button></div>`
+          }
+          input.oninput = () => { q = input.value; draw() }
+          function openFilters() {
+            let d = { cats: [...f.cats], period: f.period }
+            const el = sheet("Filtrer", `<h3 class="aura-h3" style="margin-bottom:10px">Catégorie</h3><div class="wrap">${cats.map((c) => `<button type="button" class="aura-chip" data-cat="${c}">${c}</button>`).join("")}</div><h3 class="aura-h3" style="margin:20px 0 10px">Mois</h3><div class="wrap">${["all", "12", "11", "10"].map((k) => `<button type="button" class="aura-chip" data-p="${k}">${periods[k]}</button>`).join("")}</div>`, '<div class="aura-form__actions"><button type="button" class="aura-btn aura-btn--outline" data-none>Effacer</button><button type="button" class="aura-btn" style="flex-grow:3" data-apply></button></div>')
+            const sync = () => {
+              $$("[data-cat]", el).forEach((b) => b.setAttribute("aria-pressed", d.cats.includes(b.dataset.cat)))
+              $$("[data-p]", el).forEach((b) => b.setAttribute("aria-pressed", b.dataset.p === d.period))
+              const n = find(d).length
+              $("[data-apply]", el).textContent = n ? `Voir ${plural(n, "dépense")}` : "Aucun résultat"
+            }
+            el.addEventListener("click", ({ target }) => {
+              const b = target.closest("button")?.dataset
+              if (!b) return
+              if (b.cat) d.cats = d.cats.includes(b.cat) ? d.cats.filter((c) => c !== b.cat) : [...d.cats, b.cat]
+              if (b.p) d.period = b.p
+              if ("none" in b) d = { cats: [], period: "all" }
+              if ("apply" in b) { f = d; closeSheet(); draw(); $("[data-filter]").focus(); return }
+              sync()
+            })
+            sync()
+          }
+          $(".aura-app").addEventListener("click", ({ target }) => {
+            const b = target.closest("button")?.dataset
+            if (!b) return
+            if ("filter" in b) return openFilters()
+            if ("clear" in b) { q = input.value = ""; input.focus() }
+            if ("reset" in b) { q = input.value = ""; f = { cats: [], period: "all" }; input.focus() }
+            if (b.off) { f = b.off === "period" ? { ...f, period: "all" } : { ...f, cats: f.cats.filter((c) => c !== b.off) }; draw(); $("[data-filter]").focus(); return }
+            draw()
+          })
+          draw()
+        },
+
+        /* ---------- Première visite ---------- */
+        visite() {
+          const list = data.slice(0, 4)
+          const dec12 = data.filter((r) => r.d.startsWith("2026-12"))
+          shell("Carnet de bord", 0, `<section class="aura-card aura-card--hero" data-step="0"><p class="aura-hero__value">${euro(sum(dec12))}</p><p class="aura-hero__meta" style="margin-top:8px">Dépensés en décembre, pour 1 240 km</p></section>
+            <button type="button" class="aura-btn aura-btn--block" data-step="1">${I.plus}Ajouter une dépense</button>
+            <section class="aura-card" style="padding-block:4px"><div class="aura-list">${list.map((r) => `<div class="aura-row">${row(r)}</div>`).join("")}</div></section>
+            <button type="button" class="aura-btn aura-btn--ghost" data-replay>Revoir la visite</button>`)
+          $(".aura-tabbar__inner").dataset.step = "2"
+          const steps = [
+            ["Ton mois en un chiffre", "Le total se met à jour à chaque dépense."],
+            ["Ajoute en quelques secondes", "Un montant suffit. Le reste peut attendre."],
+            ["Le détail est dans Suivi", "Courbes et calendrier s'y trouvent."],
+          ]
+          let at = 0
+          let el
+          function end() {
+            el?.remove()
+            el = null
+            $(".aura-app").inert = false
+            $("[data-replay]").focus({ preventScroll: true })
+          }
+          function show(i) {
+            at = i
+            if (!el) {
+              el = document.createElement("div")
+              el.className = "aura-tour"
+              el.innerHTML = '<div class="aura-tour__hole"></div><div class="aura-tour__card" role="dialog" aria-modal="true" aria-labelledby="tour-title" tabindex="-1"></div>'
+              document.body.append(el)
+              $(".aura-app").inert = true
+            }
+            const card = $(".aura-tour__card", el)
+            card.innerHTML = `<h2 class="aura-h3" id="tour-title">${steps[i][0]}</h2><p class="aura-body">${steps[i][1]}</p><div class="aura-tour__foot"><span class="aura-small" style="flex:1">${i + 1} sur ${steps.length}</span>${i < 2 ? '<button type="button" class="aura-btn aura-btn--ghost aura-btn--sm" data-skip>Passer</button>' : ""}<button type="button" class="aura-btn aura-btn--sm" data-next>${i < 2 ? "Suivant" : "Terminer"}</button></div>`
+            place()
+            $("[data-next]", card).onclick = () => (at < 2 ? show(at + 1) : end())
+            if ($("[data-skip]", card)) $("[data-skip]", card).onclick = end
+            card.focus({ preventScroll: true })
+          }
+          function place() {
+            if (!el) return
+            const r = $(`[data-step="${at}"]`).getBoundingClientRect()
+            const radius = getComputedStyle($(`[data-step="${at}"]`)).borderRadius
+            Object.assign($(".aura-tour__hole", el).style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px`, borderRadius: radius })
+            const below = r.bottom < innerHeight / 2
+            Object.assign($(".aura-tour__card", el).style, below ? { top: `${r.bottom + 16}px`, bottom: "auto" } : { top: "auto", bottom: `${innerHeight - r.top + 16}px` })
+          }
+          addEventListener("resize", place)
+          addEventListener("keydown", (e) => { if (e.key === "Escape" && el) end() })
+          $("[data-replay]").onclick = () => { $(".aura-screen").scrollTop = 0; show(0) }
+          // Sans voler le focus de la planche au chargement.
+          document.fonts.ready.then(() => show(0))
+        },
+
+        /* ---------- Grand écran ---------- */
+        large() {
+          const mid = matchMedia("(min-width: 700px)")
+          const big = matchMedia("(min-width: 1100px)")
+          let on = 0
+          let sort = { k: "d", dir: -1 }
+          document.body.innerHTML = `<div class="aura-wide"><nav class="aura-side" aria-label="Navigation principale"><span class="aura-side__name">Carnet de bord</span>${tabs.map(([l, d], i) => `<div class="aura-side__item${i === 1 ? " is-on" : ""}">${svg(d, 21)}${l}</div>`).join("")}</nav>
+            <main class="aura-wide__main"><div class="aura-wide__head"><h1 class="aura-h1">Dépenses</h1><span class="aura-num aura-small">${plural(data.length, "ligne")}, ${euro(sum(data))}</span></div><div data-list></div></main>
+            <aside class="aura-wide__detail" aria-label="Détail" aria-live="polite"></aside>${tabbar(1)}</div>`
+          const facts = (r) => `<p class="aura-display aura-num">${euro(r.m)}</p><dl class="aura-facts">${[["Date", day(r.d, { day: "numeric", month: "long", year: "numeric" })], ["Catégorie", r.c], ["Lieu", r.p], ["Compteur", `${r.km.toLocaleString("fr-FR")} km`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`
+          function draw() {
+            const cols = [["d", "Date"], ["t", "Dépense"], ["c", "Catégorie"], ...(big.matches ? [["p", "Lieu"], ["km", "Compteur", 1]] : []), ["m", "Montant", 1]]
+            const list = [...data].sort((a, b) => sort.dir * (typeof a[sort.k] === "number" ? a[sort.k] - b[sort.k] : a[sort.k].localeCompare(b[sort.k], "fr")))
+            const cell = (r, k) => ({ d: day(r.d, { day: "numeric", month: "short" }), t: `<button type="button" aria-pressed="${r.id === on}">${r.t}</button>`, km: r.km.toLocaleString("fr-FR"), m: euro(r.m) })[k] ?? r[k]
+            $("[data-list]").innerHTML = mid.matches
+              ? `<table class="aura-table aura-table--rows"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? "is-num" : ""}" aria-sort="${sort.k === k ? (sort.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${k}">${l}${sort.k === k ? svg(sort.dir > 0 ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>', 14) : ""}</button></th>`).join("")}</tr></thead><tbody>${list.map((r) => `<tr data-id="${r.id}" class="${r.id === on ? "is-on" : ""}">${cols.map(([k, , n]) => `<td class="${n ? "is-num" : ""}">${cell(r, k)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+              : `<div class="aura-list" style="padding:0 16px">${list.map((r) => `<button type="button" class="aura-row" data-id="${r.id}">${row(r, euro(r.m), `${r.c}, ${day(r.d)}`)}</button>`).join("")}</div>`
+            const r = data[on]
+            $("aside").innerHTML = `<h2 class="aura-h3" style="margin-bottom:10px">${r.t}</h2>${facts(r)}`
+          }
+          $(".aura-wide").addEventListener("click", ({ target }) => {
+            const s = target.closest("[data-sort]")?.dataset.sort
+            const id = target.closest("[data-id]")?.dataset.id
+            if (s) { sort = { k: s, dir: sort.k === s ? -sort.dir : 1 }; draw(); $(`[data-sort="${s}"]`).focus() }
+            else if (id) {
+              on = Number(id)
+              if (!mid.matches) return void sheet(data[on].t, facts(data[on]))
+              draw()
+              $(`tr[data-id="${id}"] button`).focus()
+            }
+          })
+          const change = () => { closeSheet(); draw() }
+          mid.addEventListener("change", change)
+          big.addEventListener("change", change)
+          draw()
+        },
+      }
+
+      if (Object.hasOwn(views, vue ?? "")) {
+        document.body.className = ""
+        views[vue]()
+        addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet() })
+        addEventListener("message", (event) => {
+          // En file://, l'origine vaut "null" : seule la page parente est vérifiée.
+          const sameOrigin = event.origin === location.origin || location.protocol === "file:"
+          if (!sameOrigin || event.source !== parent) return
+          if (event.data?.theme) document.documentElement.dataset.theme = event.data.theme
+          if (event.data?.accent) document.documentElement.dataset.accent = event.data.accent
+        })
+      } else {
+        $$("fieldset").forEach((set) => set.addEventListener("click", ({ target }) => {
+          const btn = target.closest("button")
+          if (!btn) return
+          $$("button", set).forEach((b) => b.setAttribute("aria-pressed", b === btn))
+          const key = set.dataset.set
+          if (key === "width") { $("#wide").style.width = `${btn.value}px`; return }
+          document.documentElement.dataset[key] = btn.value
+          const to = location.protocol === "file:" ? "*" : location.origin
+          $$("iframe").forEach((f) => f.contentWindow.postMessage({ [key]: btn.value }, to))
+        }))
+      }
+    </script>
+  </body>
+</html>

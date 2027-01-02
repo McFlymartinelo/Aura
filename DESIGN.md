@@ -65,7 +65,8 @@ Interdits :
 
 ## 5. Layout mobile
 
-- Largeur de contenu : 448 px max, centrée sur desktop dans un cadre.
+- Largeur de contenu : 448 px max, centrée sur desktop dans un cadre. Une app
+  utilisée sur ordinateur prend `AdaptiveShell` : menu latéral, détail à côté.
 - Barre haute : 56–64 px + safe area.
 - Tab bar : 62–68 px + safe area, 5 onglets max, CTA central autorisé.
 - Une seule signature visuelle par barre : ici une capsule pleine qui glisse
@@ -106,6 +107,12 @@ Si tout est important, rien ne l'est. Maximum :
 - 3 stats
 - 1 action primaire
 - 5 onglets
+
+Actions et données :
+- Annuler plutôt que confirmer ; confirmer seulement ce qui est définitif.
+- Un geste a toujours un bouton équivalent visible.
+- Un graphique : une série, une échelle, et la valeur choisie écrite en clair.
+- Une visite guidée : trois étapes au plus, toujours possible à passer.
 
 ---
 

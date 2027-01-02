@@ -146,6 +146,18 @@ node cli/aura.mjs theme 265 --name violet
 | `Stepper` | nombre réglable avec − / + ou au clavier |
 | `Page` | titre, retour et action d'un écran ; gère le focus |
 | `LoadingCard`, `ErrorCard`, `ActionError` | chargement, échec avec « Réessayer », erreur d'action |
+| `SwipeRow` | ligne à glisser pour ses actions, avec un bouton « … » équivalent |
+| `UndoBar`, `useUndo` | suppression annulable pendant quelques secondes |
+| `ConfirmSheet` | confirmation d'une action définitive |
+| `SearchField`, `Highlight` | recherche sans accents, mots trouvés surlignés |
+| `FilterBar`, `FilterSheet`, `useFilters` | filtres actifs visibles, nombre de résultats avant de valider |
+| `LineChart`, `BarChart` (fichier `Chart`), `Sparkline` | graphiques au doigt, au clavier et en tableau |
+| `MonthGrid` | jour ou période, intensité par jour |
+| `SyncBar`, `useOutbox`, `createOutbox` | changements gardés hors connexion puis envoyés |
+| `ConflictSheet` | choix entre deux versions |
+| `AdaptiveShell`, `SideNav` | menu latéral sur tablette et ordinateur, onglets sur téléphone |
+| `SplitView`, `DataList` | liste et détail côte à côte, tableau triable ou liste |
+| `Tour`, `useTour` | visite guidée, une seule fois par appareil |
 | `Stat`, `ListRow`, `Avatar` | données et listes |
 | `Skeleton`, `EmptyState` | chargement et vide |
 | `PwaInstallCard` | installation PWA |
@@ -258,6 +270,93 @@ useBackLayer(item !== null, () => setItem(null), BACK_LEVEL.detail)
 ```
 
 Un écran qui a sa propre adresse n'en a pas besoin : le routeur s'en charge.
+
+### 6. Supprimer et annuler
+
+```tsx
+const undo = useUndo({ onError: () => notify("Suppression impossible") })
+
+function remove(item) {
+  const before = items
+  setItems(items.filter((other) => other.id !== item.id))
+  undo.show({
+    message: "Dépense supprimée",
+    undo: () => setItems(before),
+    commit: () => api.remove(item.id), // part à la fin du délai
+  })
+}
+
+<SwipeRow label={item.title} actions={[
+  { id: "remove", label: "Supprimer", danger: true, onSelect: () => remove(item) },
+]}>
+  <ListRow title={item.title} meta={item.amount} />
+</SwipeRow>
+
+<UndoBar undo={undo} /> {/* juste au-dessus de BottomTabs */}
+```
+
+Si `commit` échoue, l'élément revient et `onError` est appelé. Appeler `useUndo`
+dans un composant qui reste affiché : en le quittant, l'action devient définitive.
+
+### 7. Hors connexion
+
+```tsx
+// Une seule file, créée hors du rendu. La clé contient le compte.
+const outbox = createOutbox({
+  storageKey: `depenses:${userId}`,
+  async send(item, signal) {
+    const response = await fetch("/api/depenses", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", "Idempotency-Key": item.id },
+      body: JSON.stringify(item.payload),
+    })
+    if (response.ok) return { status: "done" }
+    if (response.status === 409) return { status: "conflict", remote: await response.json() }
+    if (response.status === 400 || response.status === 422)
+      return { status: "rejected", message: "Dépense refusée" }
+    return { status: "retry" }
+  },
+})
+
+outbox.add(expense, { key: expense.id })
+<SyncBar outbox={outbox} onReview={(item) => setReview(item)} />
+```
+
+- **Le serveur doit reconnaître un `id` déjà traité** et répondre « réussi » sans
+  l'appliquer deux fois : un envoi coupé peut avoir réussi.
+- `key` garde l'ordre des changements d'un même élément.
+- Élément bloqué : `outbox.retry(id, contenuCorrigé)` ou `outbox.discard(id)`.
+- **À la déconnexion, appeler `outbox.clear()`.** La file est en clair dans
+  `localStorage` : ni mot de passe, ni donnée sensible.
+- Le service worker s'occupe des fichiers de l'app ; cette file, des envois.
+
+### 8. Grand écran
+
+`aura-frame` garde un cadre de téléphone sur ordinateur. Pour occuper la place :
+
+```tsx
+<AdaptiveShell title="Mon App" items={items} value={tab} onChange={setTab}
+  notice={<UndoBar undo={undo} />}>
+  <AppBar title="Dépenses" />
+  <SplitView detail={item && <Detail item={item} />} detailTitle={item?.title ?? "Détail"}
+    onClose={() => setItem(null)}>
+    <DataList
+      label="Dépenses"
+      rows={rows}
+      rowKey={(row) => row.id}
+      columns={[
+        { id: "title", label: "Dépense", value: (row) => row.title },
+        { id: "place", label: "Lieu", value: (row) => row.place, optional: true },
+        { id: "amount", label: "Montant", value: (row) => row.amount, render: (row) => euro(row.amount), numeric: true },
+      ]}
+      row={(row) => ({ title: row.title, subtitle: row.place, meta: euro(row.amount) })}
+      onSelect={setItem}
+      selectedKey={item?.id}
+    />
+  </SplitView>
+</AdaptiveShell>
+```
 
 ---
 
